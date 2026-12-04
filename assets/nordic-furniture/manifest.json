@@ -1,0 +1,819 @@
+{
+  "version": 1,
+  "created": "2026-11-22",
+  "count": 20,
+  "units": "Barden scene units; not retail dimensions",
+  "items": [
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "oak-desk",
+      "name": "浅木抽屉书桌",
+      "category": "桌椅",
+      "caption": "木色桌面 · 三格抽屉",
+      "w": 2.1,
+      "d": 1.02,
+      "h": 1.28,
+      "surfaces": [
+        1.28
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/oak-desk.png",
+      "model": "assets/nordic-furniture/models/oak-desk.glb",
+      "meshes": 16,
+      "triangles": 4140,
+      "bounds": {
+        "min": [
+          -1.0499999523162842,
+          -2.384185793236071e-08,
+          -0.5099999904632568
+        ],
+        "max": [
+          1.0499999523162842,
+          1.2817500000065192,
+          0.5099999904632568
+        ]
+      },
+      "size": [
+        2.0999999046325684,
+        1.2817500238483772,
+        1.0199999809265137
+      ],
+      "bytes": 190080,
+      "modelFile": "models/oak-desk.glb",
+      "thumbnailFile": "thumbnails/oak-desk.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "trestle-desk",
+      "name": "白桦支架书桌",
+      "category": "桌椅",
+      "caption": "轻盈支架 · 留出腿部空间",
+      "w": 2.25,
+      "d": 1.02,
+      "h": 1.28,
+      "surfaces": [
+        1.28
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/trestle-desk.png",
+      "model": "assets/nordic-furniture/models/trestle-desk.glb",
+      "meshes": 16,
+      "triangles": 3700,
+      "bounds": {
+        "min": [
+          -1.125,
+          0.021127066012706308,
+          -0.5099999904632568
+        ],
+        "max": [
+          1.125,
+          1.2817500000065192,
+          0.5099999904632568
+        ]
+      },
+      "size": [
+        2.25,
+        1.2606229339938129,
+        1.0199999809265137
+      ],
+      "bytes": 160404,
+      "modelFile": "models/trestle-desk.glb",
+      "thumbnailFile": "thumbnails/trestle-desk.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "swivel-chair",
+      "name": "鼠尾草办公椅",
+      "category": "桌椅",
+      "caption": "弧形靠背 · 五脚滚轮",
+      "w": 0.92,
+      "d": 0.94,
+      "h": 1.7,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/swivel-chair.png",
+      "model": "assets/nordic-furniture/models/swivel-chair.glb",
+      "meshes": 24,
+      "triangles": 3008,
+      "bounds": {
+        "min": [
+          -0.4475000014901161,
+          0.0029999989271163874,
+          -0.4450911537045238
+        ],
+        "max": [
+          0.4475000014901161,
+          1.7002148071934933,
+          0.45200000107288363
+        ]
+      },
+      "size": [
+        0.8950000029802322,
+        1.697214808266377,
+        0.8970911547774074
+      ],
+      "bytes": 138068,
+      "modelFile": "models/swivel-chair.glb",
+      "thumbnailFile": "thumbnails/swivel-chair.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "bentwood-chair",
+      "name": "曲木阅读椅",
+      "category": "桌椅",
+      "caption": "弯木扶手 · 亚麻软垫",
+      "w": 1.18,
+      "d": 1.35,
+      "h": 1.6,
+      "surfaces": [
+        0.66
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/bentwood-chair.png",
+      "model": "assets/nordic-furniture/models/bentwood-chair.glb",
+      "meshes": 9,
+      "triangles": 3172,
+      "bounds": {
+        "min": [
+          -0.5609999895095825,
+          -0.03533903509378433,
+          -0.6262509940712457
+        ],
+        "max": [
+          0.5609999895095825,
+          1.5903597190669272,
+          0.554476797580719
+        ]
+      },
+      "size": [
+        1.121999979019165,
+        1.6256987541607115,
+        1.1807277916519647
+      ],
+      "bytes": 156364,
+      "modelFile": "models/bentwood-chair.glb",
+      "thumbnailFile": "thumbnails/bentwood-chair.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "reading-bench",
+      "name": "软垫收纳长凳",
+      "category": "桌椅",
+      "caption": "坐下来 · 也收好杂物",
+      "w": 1.95,
+      "d": 0.78,
+      "h": 0.86,
+      "surfaces": [
+        0.86
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/reading-bench.png",
+      "model": "assets/nordic-furniture/models/reading-bench.glb",
+      "meshes": 14,
+      "triangles": 3272,
+      "bounds": {
+        "min": [
+          -0.9750000238418579,
+          0.013746653586509838,
+          -0.3799999952316284
+        ],
+        "max": [
+          0.9750000238418579,
+          0.866,
+          0.41900000018998984
+        ]
+      },
+      "size": [
+        1.9500000476837158,
+        0.8522533464134902,
+        0.7989999954216183
+      ],
+      "bytes": 134772,
+      "modelFile": "models/reading-bench.glb",
+      "thumbnailFile": "thumbnails/reading-bench.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "linen-stool",
+      "name": "亚麻小脚凳",
+      "category": "桌椅",
+      "caption": "柔软方垫 · 温润木脚",
+      "w": 0.83,
+      "d": 0.72,
+      "h": 0.61,
+      "surfaces": [
+        0.61
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/linen-stool.png",
+      "model": "assets/nordic-furniture/models/linen-stool.glb",
+      "meshes": 8,
+      "triangles": 1080,
+      "bounds": {
+        "min": [
+          -0.41499999165534973,
+          0.030152325701049337,
+          -0.36000001430511475
+        ],
+        "max": [
+          0.41499999165534973,
+          0.6100000020861626,
+          0.36000001430511475
+        ]
+      },
+      "size": [
+        0.8299999833106995,
+        0.5798476763851133,
+        0.7200000286102295
+      ],
+      "bytes": 72100,
+      "modelFile": "models/linen-stool.glb",
+      "thumbnailFile": "thumbnails/linen-stool.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "cube-shelf",
+      "name": "四格开放书架",
+      "category": "收纳",
+      "caption": "方格收纳 · 自由陈列",
+      "w": 1.5,
+      "d": 0.56,
+      "h": 1.62,
+      "surfaces": [
+        0.17,
+        0.87,
+        1.62
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/cube-shelf.png",
+      "model": "assets/nordic-furniture/models/cube-shelf.glb",
+      "meshes": 27,
+      "triangles": 8100,
+      "bounds": {
+        "min": [
+          -0.75,
+          -7.450580569168253e-10,
+          -0.2800000011920929
+        ],
+        "max": [
+          0.75,
+          1.6199999991059304,
+          0.2800000011920929
+        ]
+      },
+      "size": [
+        1.5,
+        1.6199999998509884,
+        0.5600000023841858
+      ],
+      "bytes": 416892,
+      "modelFile": "models/cube-shelf.glb",
+      "thumbnailFile": "thumbnails/cube-shelf.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "drawer-unit",
+      "name": "五层抽屉柜",
+      "category": "收纳",
+      "caption": "五层分类 · 凹口拉手",
+      "w": 0.8,
+      "d": 0.76,
+      "h": 1.22,
+      "surfaces": [
+        1.22
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/drawer-unit.png",
+      "model": "assets/nordic-furniture/models/drawer-unit.glb",
+      "meshes": 19,
+      "triangles": 3940,
+      "bounds": {
+        "min": [
+          -0.4000000059604645,
+          8.940696655246327e-10,
+          -0.3799999952316284
+        ],
+        "max": [
+          0.4000000059604645,
+          1.2199999833106996,
+          0.41900000018998984
+        ]
+      },
+      "size": [
+        0.800000011920929,
+        1.2199999824166299,
+        0.7989999954216183
+      ],
+      "bytes": 101692,
+      "modelFile": "models/drawer-unit.glb",
+      "thumbnailFile": "thumbnails/drawer-unit.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "rolling-cart",
+      "name": "三层收纳推车",
+      "category": "收纳",
+      "caption": "圆角托盘 · 随手推走",
+      "w": 0.76,
+      "d": 0.55,
+      "h": 1.26,
+      "surfaces": [
+        0.25,
+        0.67,
+        1.09
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/rolling-cart.png",
+      "model": "assets/nordic-furniture/models/rolling-cart.glb",
+      "meshes": 28,
+      "triangles": 5844,
+      "bounds": {
+        "min": [
+          -0.3799999952316284,
+          0.004999999254941934,
+          -0.2750000059604645
+        ],
+        "max": [
+          0.3799999952316284,
+          1.2966440916061401,
+          0.2750000059604645
+        ]
+      },
+      "size": [
+        0.7599999904632568,
+        1.2916440923511983,
+        0.550000011920929
+      ],
+      "bytes": 117784,
+      "modelFile": "models/rolling-cart.glb",
+      "thumbnailFile": "thumbnails/rolling-cart.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "glass-cabinet",
+      "name": "玻璃门矮柜",
+      "category": "收纳",
+      "caption": "透光柜门 · 木色框架",
+      "w": 1.7,
+      "d": 0.65,
+      "h": 1.46,
+      "surfaces": [
+        0.3,
+        0.82,
+        1.46
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/glass-cabinet.png",
+      "model": "assets/nordic-furniture/models/glass-cabinet.glb",
+      "meshes": 36,
+      "triangles": 9896,
+      "bounds": {
+        "min": [
+          -0.8500000238418579,
+          0.024151050068450974,
+          -0.32499998807907104
+        ],
+        "max": [
+          0.8500000238418579,
+          1.4600000238418578,
+          0.41300000000000003
+        ]
+      },
+      "size": [
+        1.7000000476837158,
+        1.4358489737734068,
+        0.7379999880790711
+      ],
+      "bytes": 461928,
+      "modelFile": "models/glass-cabinet.glb",
+      "thumbnailFile": "thumbnails/glass-cabinet.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "ladder-shelf",
+      "name": "梯形置物架",
+      "category": "收纳",
+      "caption": "四层搁板 · 上轻下稳",
+      "w": 1.17,
+      "d": 0.78,
+      "h": 2.3,
+      "surfaces": [
+        0.28,
+        0.88,
+        1.48,
+        2.08
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/ladder-shelf.png",
+      "model": "assets/nordic-furniture/models/ladder-shelf.glb",
+      "meshes": 12,
+      "triangles": 2720,
+      "bounds": {
+        "min": [
+          -0.5849999785423279,
+          0.013007558434487532,
+          -0.33299999982118605
+        ],
+        "max": [
+          0.5849999785423279,
+          2.2869924415655123,
+          0.45
+        ]
+      },
+      "size": [
+        1.1699999570846558,
+        2.2739848831310248,
+        0.7829999998211861
+      ],
+      "bytes": 159964,
+      "modelFile": "models/ladder-shelf.glb",
+      "thumbnailFile": "thumbnails/ladder-shelf.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "magazine-rack",
+      "name": "木质杂志架",
+      "category": "收纳",
+      "caption": "交叉木架 · 帆布书袋",
+      "w": 0.84,
+      "d": 0.55,
+      "h": 0.74,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/magazine-rack.png",
+      "model": "assets/nordic-furniture/models/magazine-rack.glb",
+      "meshes": 12,
+      "triangles": 2088,
+      "bounds": {
+        "min": [
+          -0.40000000596046437,
+          0.014311347343418046,
+          -0.26319192943526365
+        ],
+        "max": [
+          0.40000000596046437,
+          0.725688652656582,
+          0.26319192943526365
+        ]
+      },
+      "size": [
+        0.8000000119209287,
+        0.711377305313164,
+        0.5263838588705273
+      ],
+      "bytes": 65208,
+      "modelFile": "models/magazine-rack.glb",
+      "thumbnailFile": "thumbnails/magazine-rack.png"
+    },
+    {
+      "x": 1.7,
+      "y": 1.33,
+      "z": -1.8,
+      "id": "task-lamp",
+      "name": "折臂工作灯",
+      "category": "灯具",
+      "caption": "双段灯臂 · 小巧灯罩",
+      "w": 0.65,
+      "d": 0.48,
+      "h": 0.91,
+      "accessory": true,
+      "parent": "desk",
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/task-lamp.png",
+      "model": "assets/nordic-furniture/models/task-lamp.glb",
+      "meshes": 10,
+      "triangles": 1424,
+      "bounds": {
+        "min": [
+          -0.23000000417232513,
+          0.0010000006109476094,
+          -0.23000000417232513
+        ],
+        "max": [
+          0.4659074219920467,
+          0.9340548578746124,
+          0.23000000417232513
+        ]
+      },
+      "size": [
+        0.6959074261643718,
+        0.9330548572636648,
+        0.46000000834465027
+      ],
+      "bytes": 56204,
+      "modelFile": "models/task-lamp.glb",
+      "thumbnailFile": "thumbnails/task-lamp.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "paper-floor-lamp",
+      "name": "纸罩落地灯",
+      "category": "灯具",
+      "caption": "褶皱纸罩 · 柔和暖光",
+      "w": 0.87,
+      "d": 0.87,
+      "h": 2.15,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/paper-floor-lamp.png",
+      "model": "assets/nordic-furniture/models/paper-floor-lamp.glb",
+      "meshes": 17,
+      "triangles": 7168,
+      "bounds": {
+        "min": [
+          -0.41999998688697815,
+          -3.725290284584126e-10,
+          -0.41999998688697815
+        ],
+        "max": [
+          0.41999998688697815,
+          2.1500000953674316,
+          0.41999998688697815
+        ]
+      },
+      "size": [
+        0.8399999737739563,
+        2.1500000957399608,
+        0.8399999737739563
+      ],
+      "bytes": 203696,
+      "modelFile": "models/paper-floor-lamp.glb",
+      "thumbnailFile": "thumbnails/paper-floor-lamp.png"
+    },
+    {
+      "x": 1.25,
+      "y": 1.75,
+      "z": -2.86,
+      "id": "wall-shelf",
+      "name": "双层壁挂架",
+      "category": "墙面",
+      "caption": "两层浅木板 · 纤细支架",
+      "w": 1.66,
+      "d": 0.4,
+      "h": 0.94,
+      "wall": true,
+      "surfaces": [
+        0.08,
+        0.9
+      ],
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/wall-shelf.png",
+      "model": "assets/nordic-furniture/models/wall-shelf.glb",
+      "meshes": 12,
+      "triangles": 1840,
+      "bounds": {
+        "min": [
+          -0.8299999833106995,
+          -0.11086550770348018,
+          -0.14500000298023225
+        ],
+        "max": [
+          0.8299999833106995,
+          0.9399999988079071,
+          0.25500000298023223
+        ]
+      },
+      "size": [
+        1.659999966621399,
+        1.0508655065113872,
+        0.4000000059604645
+      ],
+      "bytes": 71740,
+      "modelFile": "models/wall-shelf.glb",
+      "thumbnailFile": "thumbnails/wall-shelf.png"
+    },
+    {
+      "x": 1.25,
+      "y": 1.9,
+      "z": -2.86,
+      "id": "pegboard",
+      "name": "洞洞收纳板",
+      "category": "墙面",
+      "caption": "挂钩与收纳杯 · 灵活整理",
+      "w": 1.36,
+      "d": 0.3,
+      "h": 1.12,
+      "wall": true,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/pegboard.png",
+      "model": "assets/nordic-furniture/models/pegboard.glb",
+      "meshes": 85,
+      "triangles": 9032,
+      "bounds": {
+        "min": [
+          -0.6800000071525574,
+          -2.38418573772492e-09,
+          -0.02250000089406967
+        ],
+        "max": [
+          0.6800000071525574,
+          1.1200000023841858,
+          0.255
+        ]
+      },
+      "size": [
+        1.3600000143051147,
+        1.1200000047683716,
+        0.2775000008940697
+      ],
+      "bytes": 201232,
+      "modelFile": "models/pegboard.glb",
+      "thumbnailFile": "thumbnails/pegboard.png"
+    },
+    {
+      "x": 1.25,
+      "y": 2.55,
+      "z": -2.86,
+      "id": "wall-clock",
+      "name": "简约圆挂钟",
+      "category": "墙面",
+      "caption": "木色外圈 · 安静刻度",
+      "w": 0.72,
+      "d": 0.1,
+      "h": 0.72,
+      "wall": true,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/wall-clock.png",
+      "model": "assets/nordic-furniture/models/wall-clock.glb",
+      "meshes": 17,
+      "triangles": 4648,
+      "bounds": {
+        "min": [
+          -0.36000001430511475,
+          -1.4305114759416426e-08,
+          -0.03999999910593041
+        ],
+        "max": [
+          0.36000001430511475,
+          0.7200000143051147,
+          0.08499999999999999
+        ]
+      },
+      "size": [
+        0.7200000286102295,
+        0.7200000286102295,
+        0.1249999991059304
+      ],
+      "bytes": 140556,
+      "modelFile": "models/wall-clock.glb",
+      "thumbnailFile": "thumbnails/wall-clock.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "woven-basket",
+      "name": "编织收纳篮",
+      "category": "摆件",
+      "caption": "自然藤色 · 双侧提手",
+      "w": 0.66,
+      "d": 0.5,
+      "h": 0.6,
+      "accessory": true,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/woven-basket.png",
+      "model": "assets/nordic-furniture/models/woven-basket.glb",
+      "meshes": 87,
+      "triangles": 26268,
+      "bounds": {
+        "min": [
+          -0.33899998664855957,
+          0.0024999999254941944,
+          -0.24499999988824128
+        ],
+        "max": [
+          0.33899998664855957,
+          0.6185483932495117,
+          0.24499999988824128
+        ]
+      },
+      "size": [
+        0.6779999732971191,
+        0.6160483933240175,
+        0.48999999977648256
+      ],
+      "bytes": 175320,
+      "modelFile": "models/woven-basket.glb",
+      "thumbnailFile": "thumbnails/woven-basket.png"
+    },
+    {
+      "x": 2.4,
+      "y": 1.33,
+      "z": -1.65,
+      "id": "desk-organizer",
+      "name": "桌面文件架",
+      "category": "摆件",
+      "caption": "竖放文件 · 两层信盘",
+      "w": 0.69,
+      "d": 0.45,
+      "h": 0.5,
+      "accessory": true,
+      "parent": "desk",
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/desk-organizer.png",
+      "model": "assets/nordic-furniture/models/desk-organizer.glb",
+      "meshes": 14,
+      "triangles": 4200,
+      "bounds": {
+        "min": [
+          -0.3449999988079071,
+          0.0004999998137354845,
+          -0.22499999403953552
+        ],
+        "max": [
+          0.3449999988079071,
+          0.48999999463558197,
+          0.22499999403953552
+        ]
+      },
+      "size": [
+        0.6899999976158142,
+        0.4894999948218465,
+        0.44999998807907104
+      ],
+      "bytes": 208552,
+      "modelFile": "models/desk-organizer.glb",
+      "thumbnailFile": "thumbnails/desk-organizer.png"
+    },
+    {
+      "x": 1.25,
+      "y": 0,
+      "z": 1.8,
+      "id": "plant-stand",
+      "name": "木脚花架",
+      "category": "摆件",
+      "caption": "交叉木脚 · 陶盆绿叶",
+      "w": 0.72,
+      "d": 0.72,
+      "h": 1.65,
+      "library": true,
+      "defaultVisible": false,
+      "thumbnail": "assets/nordic-furniture/thumbnails/plant-stand.png",
+      "model": "assets/nordic-furniture/models/plant-stand.glb",
+      "meshes": 29,
+      "triangles": 6688,
+      "bounds": {
+        "min": [
+          -0.29799444202589853,
+          0.009999986886978174,
+          -0.31881675342171534
+        ],
+        "max": [
+          0.3106745782846978,
+          1.7169816364740458,
+          0.3026514684413846
+        ]
+      },
+      "size": [
+        0.6086690203105963,
+        1.7069816495870676,
+        0.6214682218630999
+      ],
+      "bytes": 92772,
+      "modelFile": "models/plant-stand.glb",
+      "thumbnailFile": "thumbnails/plant-stand.png"
+    }
+  ]
+}

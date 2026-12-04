@@ -1,0 +1,13 @@
+{
+  "appId": "app.barden.personal",
+  "appName": "Barden",
+  "webDir": "dist-native",
+  "backgroundColor": "#faf6eb",
+  "loggingBehavior": "none",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "scrollEnabled": false,
+    "backgroundColor": "#faf6eb"
+  }
+}

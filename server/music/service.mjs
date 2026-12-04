@@ -1,0 +1,84 @@
+import http from 'node:http';
+import {randomBytes} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {loadProtocol,NeteaseSource,MusicError} from './source.mjs';
+
+const TTL=8*60*60*1000,COOKIE='barden_music',token=()=>randomBytes(32).toString('base64url');
+export function createMusicServer({factory,origins=['http://localhost:4173','http://127.0.0.1:4173']}={}){
+  const sessions=new Map(),attempts=new Map();
+  const server=http.createServer(async(req,res)=>{
+    let session;
+    const send=(data,status=200,cookie)=>{
+      if(res.destroyed||res.writableEnded)return;
+      res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
+      if(cookie!==undefined)res.setHeader('Set-Cookie',`${COOKIE}=${cookie}; HttpOnly; SameSite=Strict; Path=/api/music; Max-Age=${cookie?TTL/1000:0}`);
+      res.writeHead(status);res.end(JSON.stringify(data));
+    };
+    try{
+      const host=new URL('http://'+req.headers.host).hostname,origin=req.headers.origin;
+      if(!['localhost','127.0.0.1','[::1]'].includes(host))throw new MusicError('请使用本机预览地址。',403,'host');
+      if(origin&&!origins.includes(origin))throw new MusicError('请从 Barden 页面连接。',403,'origin');
+      if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Vary','Origin');}
+      if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','GET, POST');res.setHeader('Access-Control-Allow-Headers','Content-Type, X-Barden-Request');res.writeHead(204);res.end();return;}
+      const path=new URL(req.url,'http://localhost').pathname;
+      if(path==='/health'&&req.method==='GET'){send({service:'barden-music',version:1});return;}
+      if(!path.startsWith('/api/music/'))throw new MusicError('找不到此功能。',404,'not_found');
+      const now=Date.now();for(const [key,s] of sessions){if(now-s.touched>TTL&&!s.busy){s.active=false;s.source.close();sessions.delete(key);}}
+      const cookie=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
+      session=sessions.get(cookie);if(session)session.touched=now;
+      const action=path.slice('/api/music/'.length);
+      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,user:session?.user||null,provider:'网易云音乐'});return;}
+      if(req.method!=='POST'||req.headers['x-barden-request']!=='1'||!origin)throw new MusicError('请求无效，请刷新重试。',403,'csrf');
+      if(!['verify','qr','check','disconnect','playlists','tracks','play'].includes(action))throw new MusicError('找不到此功能。',404,'not_found');
+      if(req.headers['content-type']?.split(';')[0]!=='application/json')throw new MusicError('请求格式不正确。',400,'input');
+      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw new MusicError('请求过大。',413,'input');}
+      let data;try{data=JSON.parse(raw||'{}');}catch{throw new MusicError('请求格式不正确。',400,'input');}
+      if(!data||typeof data!=='object'||Array.isArray(data))throw new MusicError('请求格式不正确。',400,'input');
+      if(action==='disconnect'){if(session){session.active=false;session.source.close();sessions.delete(cookie);}send({connected:false},200,'');return;}
+      if(action==='qr'){
+        const key=req.socket.remoteAddress,previous=(attempts.get(key)||[]).filter(t=>now-t<60000);
+        if(previous.length>=6||sessions.size>=64)throw new MusicError('请求太频繁，请稍后再试。',429,'rate_limit');attempts.set(key,[...previous,now]);
+        if(session?.busy)throw new MusicError('正在连接，请稍候。',409,'busy');
+        if(session?.user)throw new MusicError('已连接网易云，请先断开再更换账号。',409,'connected');
+        if(session){session.active=false;session.source.close();sessions.delete(cookie);}
+        const source=await factory(),id=token();session={source,active:true,touched:now,busy:true,user:null,playlists:new Set(),songs:new Set(),qr:null};sessions.set(id,session);
+        try{const qr=await source.qr();if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');session.qr={key:qr.key,expires:Date.now()+180000};send({image:qr.image,status:'waiting',expiresIn:180},200,id);}
+        catch(error){sessions.delete(id);source.close();throw error;}finally{session.busy=false;}return;
+      }
+      if(!session)throw new MusicError('请先连接网易云账号。',401,'login_required');
+      if(session.busy)throw new MusicError('上一项请求还未完成，请稍候。',409,'busy');session.busy=true;
+      try{
+        let output;
+        if(action==='check'){
+          if(session.user){send({connected:true,user:session.user});return;}
+          if(!session.qr||Date.now()>session.qr.expires){send({status:'expired'});return;}
+          const code=await session.source.check(session.qr.key);
+          if(code===803){session.user=await session.source.profile();session.qr=null;output={connected:true,user:session.user};}
+          else if(code===800){session.qr=null;output={status:'expired'};}
+          else if(code===801||code===802)output={status:code===802?'confirm':'waiting'};
+          else throw new MusicError('暂时无法确认登录状态，请重试。');
+        }else{
+          if(!session.user)throw new MusicError('请先连接网易云账号。',401,'login_required');
+          const offset=Number(data.offset||0),id=String(data.id||'');
+          if(!Number.isSafeInteger(offset)||offset<0||offset>100000)throw new MusicError('列表位置无效。',400,'input');
+          if(action==='verify'){session.user=await session.source.profile();output={connected:true,user:session.user};}
+          if(action==='playlists'){output=await session.source.playlists(offset);for(const p of output.items)session.playlists.add(p.id);}
+          if(action==='tracks'){if(!session.playlists.has(id))throw new MusicError('请先选择自己的歌单。',400,'input');output=await session.source.tracks(id,offset);for(const s of output.items)session.songs.add(s.id);}
+          if(action==='play'){if(!session.songs.has(id))throw new MusicError('请先从歌单中选择歌曲。',400,'input');output=await session.source.playback(id);}
+        }
+        if(!session.active)throw new MusicError('连接已断开。',401,'login_required');send(output);
+      }finally{session.busy=false;}
+    }catch(error){if(error.status===401&&session){session.user=null;session.source.close();}send({error:error instanceof MusicError?error.message:'音乐连接暂时不可用，请稍后重试。',code:error.code||'internal'},error.status||502);}
+  });
+  server.requestTimeout=25000;server.headersTimeout=10000;
+  server.on('close',()=>{for(const s of sessions.values()){s.active=false;s.source.close();}sessions.clear();});
+  return server;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  // Upstream logs may contain request objects. Keep this private service silent.
+  console.log=console.warn=console.error=console.debug=()=>{};
+  const protocol=await loadProtocol();
+  const server=createMusicServer({factory:()=>new NeteaseSource(protocol)});
+  server.listen(Number(process.env.BARDEN_MUSIC_PORT)||4174,'127.0.0.1',()=>process.stdout.write('Barden music service ready\n'));
+  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));
+}

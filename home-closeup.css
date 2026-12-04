@@ -1,0 +1,29 @@
+/* The home is an interior view; tools float over it rather than framing it. */
+.device-home{--home-top:36px;--home-bottom:max(18px,env(safe-area-inset-bottom));background:#e9d3b0}
+.device-home>.statusbar{position:absolute;inset:0 0 auto;z-index:5;pointer-events:none;color:#385344}
+.device-home>.home-view{position:absolute;inset:0;overflow:hidden;background:#e9d3b0}
+.device-home .home-view>.room3d{position:absolute;inset:0;background:#e9d3b0}
+.device-home .home-view>.page-header{position:absolute;top:var(--home-top);left:0;right:0;z-index:4;min-height:64px;padding-left:76px;padding-right:112px;background:transparent;border:0;pointer-events:none}
+.device-home .home-view>.page-header:before{content:"";position:absolute;inset:calc(-1 * var(--home-top)) 0 -24px;background:linear-gradient(#faf6eb9e,#faf6eb38 65%,transparent);z-index:-1;pointer-events:none}
+.device-home .page-header button{pointer-events:auto;color:#304f3a}
+.device-home .home-view .page-header h1.brand-title{font-size:27px;letter-spacing:.01em;color:#304f3a;text-shadow:0 1px 10px #fff6}
+.device-home .home-profile .profile-avatar{width:38px;height:38px;background:#faf6ebd9;border:1px solid #ffffff70;box-shadow:0 2px 12px #3a42250a}
+.device-home .home-profile .profile-avatar>.icon{width:20px;height:20px}
+.device-home .home-bottom{position:absolute;z-index:4;left:18px;right:18px;bottom:var(--home-bottom);height:66px;padding:4px 10px;gap:6px;border:1px solid #fff7;border-radius:24px;background:#faf6ebd9;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 4px 24px #403c2714}
+.device-home .home-bottom .nav-tile{min-height:54px;padding:0;gap:0;border-radius:18px}
+.device-home .home-bottom .nav-tile>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.device-home .home-bottom .nav-glyph{width:36px;height:36px}
+.device-home .home-bottom .icon{width:28px;height:28px;stroke-width:1.5;color:#3a5941}
+.device-home .room3d-camera{right:18px;bottom:calc(var(--home-bottom) + 80px);padding:3px;border:1px solid #fff7;border-radius:20px;background:#faf6ebdf;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 4px 20px #403c2710;gap:1px}
+.device-home .room3d-camera button{min-width:44px;width:44px;height:44px;border:0;border-radius:15px;font-size:23px}
+.device-home .room3d-camera svg{width:20px;height:20px}
+.device-home .room3d-camera-lock{margin-left:3px;box-shadow:-4px 0 0 -3px #c5cbb7}
+.device-home .room3d-camera-lock[aria-pressed=true]{background:#3b5e47;color:#fff8e9;box-shadow:none}
+.device-home .room3d-camera button:disabled{opacity:.3}
+.device-home.has-ambience .home-view>.room3d{bottom:var(--ambience-height)}
+.device-home.has-ambience .room3d-camera{bottom:12px}
+.device-home.has-ambience .home-view>.page-header{top:max(4px,env(safe-area-inset-top))}
+@media(max-width:500px){.device-home{--home-top:max(12px,env(safe-area-inset-top))}}
+.native-app .device-home{--home-top:max(12px,env(safe-area-inset-top))}
+@media(max-width:350px){.device-home .home-view>.page-header{padding-left:68px;padding-right:108px}.device-home .home-view .page-header h1.brand-title{font-size:24px}.device-home .home-bottom{left:12px;right:12px}.device-home .room3d-camera{right:12px}}
+@media(max-height:600px){.device-home .home-bottom{height:58px;bottom:max(10px,env(safe-area-inset-bottom))}.device-home .home-bottom .nav-tile{min-height:48px}.device-home .room3d-camera{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 70px)}}

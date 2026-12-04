@@ -1,0 +1,24 @@
+.music-art{gap:16px;padding:14px;background:#efeee2;border-radius:16px}
+.music-art img{width:72px;height:72px;aspect-ratio:1;object-fit:cover;border-radius:8px;flex:none}
+.music-art>div{min-width:0}.music-art strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 16px/1.5 var(--font-ui);overflow-wrap:anywhere}
+[data-now-artist]{display:block;font:400 12px/1.5 var(--font-ui);color:#7a806c;margin-top:3px;overflow-wrap:anywhere}
+.music-status{font-size:11px;line-height:1.6;margin-top:4px}
+.music-tabs{display:flex;gap:8px;padding:5px;background:#eeeee2;border-radius:12px;margin:18px 0 12px}
+.music-tabs button{flex:1;border:0;border-radius:9px;min-height:44px;font:500 13px var(--font-ui);background:none;color:#7a806c}
+.music-tabs button[aria-pressed=true]{background:#fffdf6;color:#315b48;box-shadow:0 1px 4px #344d3810}
+.music-steps{display:flex;gap:6px;margin-top:-8px}.music-steps[hidden]{display:none}
+.music-steps button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:0;min-height:44px;padding:0 6px;border:1px solid #dce1cf;border-radius:10px;background:transparent;font:400 12px var(--font-ui);color:#47634d}
+.music-steps .icon{width:15px;height:15px}.music-steps button:disabled{opacity:.35}
+.ncm-library{font-family:var(--font-ui);min-width:0}.ncm-library button{font-family:inherit;color:#385e48;cursor:pointer}.ncm-library button:disabled{opacity:.5;cursor:default}
+.ncm-connect{text-align:center;padding:18px 4px 12px}.ncm-connect h3{font:500 16px/1.5 var(--font-ui);margin:12px 0 8px}.ncm-connect p{font:400 13px/1.7 var(--font-ui);color:#78816e;margin:8px 0 18px}.ncm-connect small{display:block;color:#8a907f;font-size:10px;line-height:1.8;margin-top:14px}.ncm-connect .pill-btn{font-size:14px;min-height:48px;width:100%;margin:0}.ncm-connect .strong{color:#fffdf5}
+.ncm-record{display:grid;place-items:center;margin:0 auto;width:58px;height:58px;background:#dde2d1;border:8px double #f7f3e7;border-radius:50%;font-size:25px;color:#657b55}
+.ncm-qr{display:block;width:min(208px,100%);height:auto;border-radius:10px;margin:0 auto;background:white}
+.ncm-account,.ncm-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.ncm-account{font-size:12px;color:#8a907f;border-bottom:1px solid #e3e3d6;padding-bottom:6px}.ncm-account>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ncm-account button,.ncm-list-head button{min-height:44px;padding:0 10px;background:none;border:0;font-size:12px;flex:none}
+.ncm-list-head h3{font:500 14px var(--font-ui);margin:0}.ncm-playlist-name{font:500 15px/1.6 var(--font-ui);margin:4px 0 12px;overflow-wrap:anywhere}
+.ncm-list{display:grid;gap:4px}.ncm-list>button{display:flex;align-items:center;gap:12px;min-height:70px;width:100%;padding:10px 5px;background:transparent;border:0;border-bottom:1px solid #e7e5d8;text-align:left;border-radius:8px}
+.ncm-list img,.ncm-cover-empty{width:46px;height:46px;border-radius:6px;object-fit:cover;flex:none}.ncm-cover-empty{display:grid;place-items:center;background:#e7e9db;color:#78846e;font-size:22px}
+.ncm-list>button>span:nth-child(2){flex:1;min-width:0}.ncm-list strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 13px/1.5 var(--font-ui);overflow-wrap:anywhere}.ncm-list small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 11px/1.5 var(--font-ui);color:#89917e;margin-top:5px}.ncm-track-state{width:24px;text-align:center;flex:none}.ncm-track.active{background:#e8eddf}
+.ncm-more{display:block;width:100%;min-height:48px;background:none;border:0;margin-top:8px;font-size:12px}.ncm-empty{font-size:12px;color:#858d79;text-align:center;padding:20px 0}.ncm-error{font-size:12px;color:#a45f43;line-height:1.7;background:#f4eade;padding:12px;border-radius:9px}
+
+.music-steps [data-action="music-mode"]{flex:1.3;background:#eeeee2;border-color:transparent;font-size:11px;white-space:nowrap}.music-steps button:focus-visible{outline:2px solid #446953;outline-offset:2px}

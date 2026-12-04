@@ -1,0 +1,129 @@
+/* The cabinet, browsing tools and selection tools share one set of shelf styles. */
+.shelf-view{padding:0;overflow:hidden;background:var(--paper)}
+.shelf-view .page-header{margin:0;background:var(--paper)}
+.shelf-view .page-header .text-btn{font-size:13px}
+.shelf-intro{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:44px;padding:0 22px;color:#7a8370}
+.shelf-count{display:flex;align-items:baseline;gap:7px;font:400 11px/1.5 var(--font-ui)}
+.shelf-count strong{font:400 18px/1.2 Georgia,serif;font-variant-numeric:tabular-nums;color:#536a51}
+.shelf-notes{display:flex;align-items:center;gap:7px;margin-right:-9px;font:400 12px/1.5 var(--font-ui)}
+.shelf-notes .icon{width:17px;height:17px;stroke-width:1.5}
+.shelf-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 28px;scrollbar-width:none}
+.bookshelf{position:relative;padding:10px 10px 0;border:3px solid #697b62;border-top:6px solid #63785e;border-bottom:5px solid #617459;border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#d7dbca,#e7e8da 12%,#e2e5d5 85%,#d5dbc8);box-shadow:inset 2px 0 5px #35473016,2px 3px 0 #c6cbb559,0 8px 18px #3746320c}
+.shelf-row{height:162px;display:flex;align-items:flex-end;position:relative;isolation:isolate;flex-shrink:0;gap:1px;padding:0 1px 7px;margin:0;--books-per-row:16}
+.shelf-row:before{content:"";position:absolute;inset:0 -10px 7px;background:linear-gradient(180deg,#4d604322,transparent 22%);pointer-events:none}
+.shelf-row:first-child:before{top:-10px}
+.shelf-row:after{content:"";position:absolute;left:-10px;right:-10px;bottom:0;height:7px;border-radius:1px;background:repeating-linear-gradient(0deg,transparent 0 2px,#7564450b 2px 3px),linear-gradient(#d7c2a0 0 24%,#bca17a 25%,#bea680 85%,#9f8867);box-shadow:0 1px 0 #ece0c966,0 4px 5px #4b49321f;z-index:0}
+.shelf-row:last-child:after{box-shadow:0 1px 0 #ece0c955}
+.spine{position:relative;flex:0 0 calc((100% - (var(--books-per-row) - 1)*1px)/var(--books-per-row));min-width:0;max-width:none;height:var(--height,120px);border:0;border-radius:0;padding:0;background:transparent;color:var(--spine-ink);box-shadow:none;overflow:visible;isolation:isolate;z-index:1;--spine-depth:1.5px;transition:transform .15s}
+.spine:before{content:"";position:absolute;bottom:-2px;left:-1px;right:-2px;height:3px;background:#14231955;filter:blur(1px);border-radius:50%;pointer-events:none}
+.spine-volume{position:absolute;inset:0 var(--spine-depth) 0 0;pointer-events:none;filter:drop-shadow(1px 1px 1px #14231930)}
+.spine-face{position:absolute;inset:0;overflow:hidden;background:var(--spine);border-radius:1px 0 0 0}
+.spine-face:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0c171f40 0%,#0c171f16 7%,#ffffff10 17%,#ffffff30 34%,#ffffff08 56%,#00000008 72%,#0c171f30 90%,#0c171f55 100%)}
+.spine-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit;pointer-events:none}
+.spine-side{position:absolute;left:100%;top:0;bottom:0;width:var(--spine-depth);background:linear-gradient(90deg,#92958a,#4a5046);transform:skewY(-18deg);transform-origin:left bottom}
+.spine-cap{position:absolute;left:0;right:0;bottom:100%;height:1px;transform:skewX(-55deg);transform-origin:right bottom;background:linear-gradient(90deg,#eeecde,#deded1 65%,#959b8c)}
+.spine:active,.spine.selected{transform:translateY(-7px)}
+.spine.selected{outline:1px solid #526c4f;outline-offset:2px}
+.spine:focus-visible{outline:2px solid #6e784b;outline-offset:3px}
+.spine.drag-over{outline:2px dashed #526c4f;outline-offset:2px}
+.spine.is-taken{background:#d4dbc780;border:1px dashed #9ba98b;color:#607156}
+.spine.is-taken .spine-volume{opacity:.14;filter:none}
+.spine.is-taken:before,.spine.is-taken .spine-face:after,.spine.is-taken .spine-side,.spine.is-taken .spine-cap{display:none}
+.spine-location{position:absolute;z-index:2;left:50%;bottom:9px;transform:translateX(-50%);font:8px/1.2 var(--font-ui);writing-mode:vertical-rl;text-align:center;letter-spacing:1px;white-space:nowrap}
+.shelf-caption{margin:24px 0 0;text-align:center;font:400 12px/1.7 var(--font-ui);color:#7d8572}
+.shelf-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;flex:none;gap:12px;margin:0;padding:9px 22px max(15px,env(safe-area-inset-bottom));border-top:1px solid #dfe1d480;background:var(--paper)}
+.shelf-action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;width:100%;min-width:44px;min-height:58px;padding:6px 4px;border:0;border-radius:13px;background:none;color:#4b654d;font:400 11.5px/1.4 var(--font-ui)}
+.shelf-action .icon{width:22px;height:22px;stroke-width:1.5}.shelf-action span{color:#697660}.shelf-action:active{background:#e9eddf}
+.shelf-cover{position:relative;display:grid;place-items:center;flex:none;width:29px;height:40px;overflow:hidden;border-radius:1px 3px 3px 1px;box-shadow:1px 2px 3px #384b3024;background:var(--cover-color);color:var(--cover-ink)}
+.shelf-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0002,transparent 10%,#fff3 14%,transparent 20%);pointer-events:none}
+.shelf-cover img{width:100%;height:100%;object-fit:cover}.shelf-cover>.icon{width:17px;height:17px;stroke-width:1.3}
+.shelf-resume{width:100%;display:flex;align-items:center;gap:12px;padding:12px 13px;margin:0 0 22px;min-height:66px;border:1px solid #e0e2d2;border-radius:10px;background:#fdfbf3;color:#405d45;text-align:left}
+.shelf-resume-copy{min-width:0;flex:1}.shelf-resume small{display:block;margin:0 0 4px;font:400 10px/1.4 var(--font-ui);color:#7c846f}
+.shelf-resume strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 16px/1.5 "Songti SC",STSong,serif}
+.shelf-resume-progress{flex:none;font:400 11px var(--font-ui);font-variant-numeric:tabular-nums;color:#7c846f}.shelf-resume>.icon{flex:none;width:16px;height:16px;stroke-width:1.5;color:#8b967f}
+.manage-bar{flex:none;padding:14px 22px max(18px,env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid #dfe1d4;box-shadow:0 -5px 18px #4c563208}
+.manage-book-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-width:0}
+.manage-book-copy{min-width:0;flex:1}
+.manage-book-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:500 16px/1.5 "Songti SC",STSong,serif;color:#38543f}
+.manage-book-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 11px/1.5 var(--font-ui);color:#7c8370;margin-top:4px}
+.manage-bar button{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:46px;padding:0 10px;border:1px solid #dde1d1;border-radius:12px;color:#4c674c;background:#f1f3e8;font:500 13px/1.4 var(--font-ui)}
+.manage-book-heading button{flex:none;background:transparent;border-color:transparent;color:#a46b57;margin-right:-8px}.manage-book-heading button:active{background:#f5e9e0}
+.manage-bar .icon{width:20px;height:20px;stroke-width:1.6}
+.manage-book-tools{display:flex;gap:8px;align-items:center}
+.manage-book-tools .manage-book-placement{margin-left:6px;flex:1;background:#385e48;border-color:#385e48;color:#fffdf4;white-space:nowrap}
+@media(max-width:350px){.shelf-scroll{padding-left:18px;padding-right:18px}.shelf-intro,.shelf-controls,.manage-bar{padding-left:18px;padding-right:18px}.bookshelf{padding-left:8px;padding-right:8px}.shelf-row:after,.shelf-row:before{left:-8px;right:-8px}.shelf-resume{gap:9px;padding:11px}.shelf-resume strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.spine{transition:none}}
+
+/* Books and keepsakes share the same cabinet; controls belong to its own page. */
+.shelf-intro{min-height:38px;padding-top:2px}.shelf-count i{font-style:normal;opacity:.5}
+.shelf-scroll{padding-top:10px;padding-bottom:20px}
+.bookshelf{padding:10px 12px 0;border:0;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(92deg,#546c500a 0 1px,transparent 1px 5px),linear-gradient(90deg,#5c7056 0 10px,#e7e7d8 10px calc(100% - 10px),#61765a calc(100% - 10px));box-shadow:inset 0 8px 0 #738267,inset 2px 0 0 #8a9776,inset -2px 0 0 #4f644b,0 12px 24px #3f513018}
+.shelf-row{display:block;height:190px;padding:0;margin:0;background:repeating-linear-gradient(1deg,transparent 0 7px,#84906e05 8px 9px),linear-gradient(90deg,#adb99c22,#e5e7d8 15%,#e3e6d6 85%,#adb99c22)}
+.shelf-row:before{inset:0 0 10px;background:linear-gradient(180deg,#34492e22,transparent 22%,transparent 94%,#34472b12)}
+.shelf-row:after{left:-12px;right:-12px;bottom:0;height:10px;border-radius:1px;background:repeating-linear-gradient(0deg,transparent 0 2px,#70583a0c 2px 3px),linear-gradient(#decdac 0 17%,#b99f78 18%,#c4ad87 76%,#9b835f 100%);box-shadow:0 1px 0 #f0e1c7,inset 0 2px 0 #eee0c3,0 5px 8px #26392224;z-index:3}
+.shelf-row:last-child:after{box-shadow:0 1px 0 #f0e1c7,0 3px 4px #293a2c20}
+.shelf-row>.spine,.shelf-row>.shelf-decoration{position:absolute;bottom:10px;left:calc(var(--slot)*100%/16);width:calc(var(--span)*100%/16 - 1px);margin:0}
+.spine{--spine-depth:2px;transition:transform .16s;}
+.spine.is-cover{height:var(--height,120px);aspect-ratio:auto;max-height:none;--spine-depth:3px;}
+.spine.is-cover .spine-cover{object-fit:cover}
+.spine.is-cover .spine-face:after{background:linear-gradient(90deg,#0b181d48,transparent 4%,#fff3 6%,transparent 8%,transparent 94%,#10251815)}
+.spine:disabled{opacity:1;color:var(--spine-ink)}
+.shelf-cover-title{display:block;padding:16% 11%;font:500 13px/1.65 "Songti SC",serif;overflow:hidden;max-height:80%;overflow-wrap:anywhere}
+.shelf-cover-imprint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font:8px Georgia,serif;letter-spacing:2px;opacity:.6}
+.shelf-decoration{height:auto;aspect-ratio:160/180;border:0;background:none;padding:0;isolation:isolate;min-height:44px;z-index:2;color:#385842;user-select:none;-webkit-user-select:none}
+.shelf-decoration img{display:block;pointer-events:none;width:100%;height:100%;filter:drop-shadow(2px 2px 1px #253b301b)}
+.shelf-decoration[data-kind$=frame]{aspect-ratio:100/140}
+.shelf-decoration[data-kind=vase],.shelf-decoration[data-kind=plant]{height:118px;aspect-ratio:auto}
+.shelf-decoration.selected:after{content:"";position:absolute;inset:-5px;border:1px dashed #819477;border-radius:5px;pointer-events:none}
+.shelf-decoration:focus-visible{outline:2px solid #708567;outline-offset:3px}
+.shelf-frame-photo{position:absolute;left:18%;top:12.857%;width:64%;height:61.429%;pointer-events:none;filter:brightness(.96);}
+.shelf-view[data-shelf-mode=browse] .shelf-decoration{pointer-events:none}
+.shelf-view[data-shelf-mode=design] .shelf-decoration{touch-action:none;cursor:grab}
+.shelf-view[data-shelf-mode=design] .spine{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.shelf-view[data-shelf-mode=manage] .shelf-decoration{pointer-events:none}
+.shelf-decoration.is-dragging{opacity:.15;}
+.shelf-drag-ghost{position:fixed!important;z-index:10000;pointer-events:none!important;opacity:.92!important;transform:translateY(-8px);filter:drop-shadow(0 9px 7px #20392236);margin:0!important}
+.shelf-drag-ghost:after{display:none}
+.shelf-drop-target{position:absolute;bottom:10px;left:calc(var(--slot)*100%/16);width:calc(var(--span)*100%/16 - 1px);height:8px;border-radius:5px;background:#68886688;z-index:4;pointer-events:none}
+.shelf-drop-target[data-valid=false]{background:#b8795c99}
+.shelf-decor-dock{flex:none;border-top:1px solid #dce0d1;background:var(--paper);padding-bottom:max(10px,env(safe-area-inset-bottom));box-shadow:0 -4px 15px #4c563207}
+.shelf-decor-selection{padding:0 20px 8px;border-bottom:1px solid #e3e5d9}
+.shelf-decor-heading{display:flex;align-items:center;gap:6px;min-height:48px}
+.shelf-decor-heading strong{flex:1;font:500 13px var(--font-ui);color:#456148}
+.shelf-decor-heading button{background:none;border:0;border-radius:8px;min-height:44px;min-width:44px;color:#6f7c64;font:400 12px var(--font-ui);padding:0 10px}
+.shelf-decor-heading .icon{width:18px;height:18px}
+.shelf-decor-arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.shelf-decor-arrows button{display:grid;place-items:center;min-height:44px;border:1px solid #dce2d1;border-radius:10px;background:#f0f2e7;color:#4f6c4c}
+.shelf-decor-arrows .icon{width:18px;height:18px}
+.shelf-decor-arrows button:disabled{opacity:.3}
+.shelf-decor-catalog{display:flex;gap:7px;padding:10px 20px 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.shelf-decor-catalog button{flex:0 0 74px;min-height:102px;border:1px solid transparent;border-radius:12px;background:#edf0e4;color:#64735b;padding:8px 7px;font:400 11px/1.5 var(--font-ui)}
+.shelf-decor-catalog button:active{background:#dde5d2;border-color:#acb99d}
+.shelf-decor-catalog img{display:block;height:64px;width:60px;object-fit:contain;margin:0 auto 6px}
+.shelf-decor-catalog span{white-space:nowrap}
+@media(max-width:350px){.bookshelf{padding-left:10px;padding-right:10px}.shelf-row:after{left:-10px;right:-10px}.shelf-decor-selection{padding-left:16px;padding-right:16px}.shelf-decor-catalog{padding-left:16px;padding-right:16px}.shelf-row{height:178px}}
+
+.shelf-decor-catalog button{position:relative}.shelf-stored-label{position:absolute;right:4px;top:3px;font-size:9px;color:#657c60;background:#f6f2e4;border-radius:5px;padding:2px 4px}
+
+/* Design tools replace browsing actions; the cabinet remains the editing canvas. */
+.shelf-view[data-shelf-mode=design] .spine.selected{transform:none;outline:1px dashed #71896b;outline-offset:3px}
+.spine.is-dragging{opacity:.15}
+.shelf-display-switch{display:flex;flex:none;background:#edf0e3;border-radius:9px;padding:2px;gap:2px}
+.shelf-display-switch button{min-width:48px;padding:0 8px;min-height:44px}
+.shelf-display-switch [aria-pressed=true]{background:#dce5d1;color:#36573c;box-shadow:0 1px 3px #29452e12}
+.shelf-decor-heading strong{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.shelf-design-tabs{display:flex;justify-content:center;padding:4px 16px 0}
+.shelf-design-tabs button{min-height:44px;min-width:108px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;border:0;border-radius:12px;background:transparent;color:#64735b;font:400 12px var(--font-ui)}
+.shelf-design-tabs button[aria-expanded=true]{color:#365e46;background:#e7ecdd}
+.shelf-design-tabs .icon{width:19px;height:19px;stroke-width:1.5}
+.shelf-view[data-shelf-mode=design] .shelf-decor-catalog{padding-bottom:6px}
+
+/* Identical object height in either book orientation; only the visible face changes. */
+.shelf-decoration.refined-decoration{aspect-ratio:4/5;height:auto;}
+.shelf-decoration.refined-decoration img{filter:drop-shadow(1px 2px 1px #263a2b20)}
+.shelf-decoration[data-kind=oak-frame] .shelf-frame-photo{inset:0;width:100%;height:100%;filter:brightness(.94) saturate(.94);}
+.shelf-decoration[data-kind=apollo-bust]{aspect-ratio:4/5;}
+.shelf-decor-catalog button{flex-basis:calc((100% - 14px)/3);min-width:74px;}
+
+/* The physical face follows the cover; the grid reserves the entire volume. */
+.shelf-row>.spine.is-cover{width:var(--book-width)}
+.spine.is-cover .spine-face{border-radius:0}

@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>Room furniture previews</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js"}}</script>
+<canvas width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {createRoomScene} from '../src/room-3d-scene.js';
+import {FURNITURE_3D,normalizeRoom3D} from '../src/room-3d-model.js';
+const renderer=new THREE.WebGLRenderer({canvas:document.querySelector('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(512,512,false);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const world=createRoomScene(),scene=new THREE.Scene();scene.add(new THREE.HemisphereLight('#fff5df','#8b947e',2.6));
+const sun=new THREE.DirectionalLight('#fff0d5',3);sun.position.set(-3,6,5);scene.add(sun);
+const fill=new THREE.DirectionalLight('#d7e3e0',1);fill.position.set(4,3,-2);scene.add(fill);
+const camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,100);
+window.roomExport={catalog:FURNITURE_3D.filter(item=>!item.library),render(id){
+ const def=FURNITURE_3D.find(item=>item.id===id),group=world.objects.get(id);scene.add(group);scene.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3());
+ camera.position.copy(center).add(new THREE.Vector3(...(def.wall?[2,1.5,6]:[4,3,5])));camera.lookAt(center);camera.updateMatrixWorld();
+ const projected=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])projected.push(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
+ const span=Math.max(...projected.map(v=>Math.abs(v.x)),...projected.map(v=>Math.abs(v.y)))*1.17;
+ camera.left=camera.bottom=-span;camera.right=camera.top=span;camera.updateProjectionMatrix();renderer.render(scene,camera);
+ const png=renderer.domElement.toDataURL('image/png').split(',')[1];world.scene.add(group);return png;
+},room(){
+ renderer.setSize(720,500,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ world.sync(normalizeRoom3D());camera.left=-5.7;camera.right=5.7;camera.top=5.7*500/720;camera.bottom=-camera.top;
+ camera.position.set(9,8.4,12);camera.lookAt(0,1.4,0);camera.updateMatrixWorld();camera.updateProjectionMatrix();world.cutaway(camera);renderer.render(world.scene,camera);
+ return renderer.domElement.toDataURL('image/png').split(',')[1];
+}};
+</script>

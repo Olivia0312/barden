@@ -1,0 +1,77 @@
+import {createRequire} from 'node:module';
+import {mkdtempSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,dirname} from 'node:path';
+
+// Upstream protocol implementation is pinned. Only the operations below are exposed.
+// Do not launch its public router, load environment cookies or enable unblock routes.
+let protocol;
+export async function loadProtocol(){
+  if(protocol)return protocol;
+  const taskTemp=mkdtempSync(join(tmpdir(),'barden-music-'));
+  process.env.TMPDIR=taskTemp;
+  writeFileSync(join(taskTemp,'anonymous_token'),'');
+  const require=createRequire(import.meta.url);
+  const root=dirname(require.resolve('@neteasecloudmusicapienhanced/api/package.json'));
+  const loggerPath=require.resolve(join(root,'util/logger.js'));
+  const silent=()=>{};
+  require.cache[loggerPath]={id:loggerPath,filename:loggerPath,loaded:true,exports:{info:silent,debug:silent,warn:silent,error:silent,log:silent}};
+  protocol={request:require(join(root,'util/request.js')),qr:require('qrcode')};
+  return protocol;
+}
+export class MusicError extends Error{
+  constructor(message,status=502,code='source_unavailable'){super(message);this.status=status;this.code=code;}
+}
+export function sourceError(error){
+  const upstream=Number(error?.body?.code??error?.code??error?.status);
+  if(upstream===301||upstream===302)return new MusicError('网易云登录已过期，请重新连接。',401,'login_required');
+  if(upstream===-460||upstream===-462)return new MusicError('网易云暂时限制了这次请求，请稍后再试。',429,'source_restricted');
+  if(upstream===429)return new MusicError('网易云请求过于频繁，请稍后再试。',429,'rate_limit');
+  if(upstream===401||upstream===403)return new MusicError('网易云未允许这次访问，请在网易云 App 中确认账号状态。',403,'source_denied');
+  const detail=String(error?.body?.msg||error?.message||'');
+  if(/timeout|timed out|ETIMEDOUT/i.test(detail))return new MusicError('连接网易云超时，请重试。',504,'source_timeout');
+  if(/ENOTFOUND|EAI_AGAIN|ECONN|socket|network/i.test(detail))return new MusicError('暂时无法连接网易云，请检查网络后重试。',502,'source_network');
+  return new MusicError('网易云暂时无法完成这个请求，请稍后重试。');
+}
+export function mediaURL(value,kind='cover'){
+  try{const u=new URL(value);const domains=kind==='audio'?['music.126.net']:['music.126.net','music.163.com'];
+    if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!domains.some(d=>u.hostname===d||u.hostname.endsWith('.'+d)))return '';
+    u.protocol='https:';return u.href;
+  }catch{return '';}
+}
+export function songView(song){return {id:String(song.id),name:String(song.name||'未命名歌曲').slice(0,160),artist:(song.ar||song.artists||[]).map(a=>a.name).join(' / ').slice(0,240),cover:mediaURL(song.al?.picUrl||song.album?.picUrl),duration:Math.round(Number(song.dt||song.duration||0)/1000)};}
+export class NeteaseSource{
+  constructor(protocol){this.protocol=protocol;this.cookie={};this.user=null;}
+  async call(path,data={},crypto='eapi'){
+    let result;
+    try{result=await this.protocol.request(path,data,{crypto,cookie:{...this.cookie},timeout:15000});}
+    catch(error){throw sourceError(error);}
+    for(const raw of result.cookie||[]){const pair=raw.split(';')[0],at=pair.indexOf('=');if(at>0){this.cookie[pair.slice(0,at)]=pair.slice(at+1);}}
+    const body=result.body||{};
+    if([301,302].includes(Number(body.code)))throw sourceError({body});
+    if(Number(body.code)!==200&&!path.includes('/qrcode/'))throw sourceError({body});
+    return body;
+  }
+  async qr(){const result=await this.call('/api/login/qrcode/unikey',{type:3});const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}
+  async check(key){const result=await this.call('/api/login/qrcode/client/login',{key,type:3});return Number(result.code);}
+  async profile(){const result=await this.call('/api/w/nuser/account/get',{},'weapi');if(!result.profile?.userId)throw new MusicError('网易云登录已过期，请重新连接。',401,'login_required');this.user={id:String(result.profile.userId),name:String(result.profile.nickname||'网易云用户').slice(0,80)};return this.user;}
+  async playlists(offset){const result=await this.call('/api/user/playlist',{uid:this.user.id,limit:30,offset,includeVideo:false},'weapi');return {items:(result.playlist||[]).map(p=>({id:String(p.id),name:String(p.name||'歌单').slice(0,160),cover:mediaURL(p.coverImgUrl),count:Number(p.trackCount)||0})),more:!!result.more};}
+  async tracks(id,offset){
+    const result=await this.call('/api/v6/playlist/detail',{id,n:100000,s:0},'weapi');
+    const all=result.playlist?.trackIds||[],ids=all.slice(offset,offset+50).map(t=>t.id);
+    if(!ids.length)return {items:[],more:false,total:all.length};
+    const detail=await this.call('/api/v3/song/detail',{c:JSON.stringify(ids.map(id=>({id}))),ids:JSON.stringify(ids)},'weapi');
+    const map=new Map((detail.songs||[]).map(s=>[String(s.id),s]));
+    return {items:ids.map(id=>map.get(String(id))).filter(Boolean).map(songView),more:offset+50<all.length,total:all.length};
+  }
+  async playback(id){
+    // Use the web playback protocol, consistent with the web account/session APIs.
+    // The legacy eapi + v1 combination is rejected with -460 on this endpoint.
+    const result=await this.call('/api/song/enhance/player/url/v1',{ids:JSON.stringify([Number(id)]),level:'standard',encodeType:'mp3'},'weapi');
+    const item=result.data?.find(s=>String(s.id)===id);
+    if(item?.freeTrialInfo)throw new MusicError('这首歌目前只能试听，请在网易云中确认会员或购买状态。',403,'preview_only');
+    const url=mediaURL(item?.url,'audio');if(!url)throw new MusicError('这首歌暂时无法播放，可能需要会员、购买或受地区限制。',403,'unavailable');
+    return {url,expiresIn:Number(item.expi)||1200};
+  }
+  close(){this.cookie={};this.user=null;}
+}

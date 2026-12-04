@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Barden shelf miniatures</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js"}}</script>
+<style>body{margin:0;background:#e9e4d6}canvas{width:384px;height:480px}</style><canvas></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFExporter} from '../vendor/three/exporters/GLTFExporter.js';
+import {createShelfMiniature,disposeShelfMiniature} from '../src/shelf-decor-models.js';
+const canvas=document.querySelector('canvas'),renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(512,640,false);renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight('#fff2d8','#8b967d',2));
+const sun=new THREE.DirectionalLight('#fff0da',3);sun.position.set(-3,5,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:2,bottom:-1,near:.1,far:15});sun.shadow.bias=-.0001;sun.shadow.normalBias=.012;sun.shadow.radius=3;scene.add(sun);
+const fill=new THREE.DirectionalLight('#d8e4e1',.6);fill.position.set(3,2,-2);scene.add(fill);
+const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(64,64,8,64,64,64);gradient.addColorStop(0,'#26312490');gradient.addColorStop(.5,'#26312445');gradient.addColorStop(1,'#26312400');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+const plane=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,opacity:.38}));plane.rotation.x=-Math.PI/2;plane.position.set(0,-.003,0);scene.add(plane);
+const camera=new THREE.OrthographicCamera(-.5,.5,.625,-.625,.01,30),exporter=new GLTFExporter();
+window.shelfExport={async render(kind){
+ plane.scale.set(kind==='oak-frame'?.76:.46,kind==='oak-frame'?.24:.40,1);const group=createShelfMiniature(kind);scene.add(group);scene.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3());
+ camera.position.copy(center).add(new THREE.Vector3(1.7,1.1,8));camera.lookAt(center);camera.updateMatrixWorld();
+ const projected=[];group.traverse(node=>{if(!node.isMesh)return;const p=node.geometry.attributes.position;for(let i=0;i<p.count;i++)projected.push(new THREE.Vector3().fromBufferAttribute(p,i).applyMatrix4(node.matrixWorld).applyMatrix4(camera.matrixWorldInverse));});
+ const xs=projected.map(v=>v.x),ys=projected.map(v=>v.y),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),span=Math.max((ymax-ymin)*.525,(xmax-xmin)*.525/.8),cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;
+ camera.top=cy+span;camera.bottom=cy-span;camera.left=cx-span*.8;camera.right=cx+span*.8;camera.updateProjectionMatrix();renderer.render(scene,camera);
+ let photoQuad=null;if(group.userData.photoSurface){const photo=group.userData.photoSurface;photoQuad=[[-.215,.295],[.215,.295],[-.215,-.295]].map(([x,y])=>{const v=photo.localToWorld(new THREE.Vector3(x,y,0)).project(camera);return [(v.x+1)/2,(1-v.y)/2];});}
+ let meshes=0,triangles=0;group.traverse(n=>{if(n.isMesh){meshes++;triangles+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3;}});
+ const png=canvas.toDataURL('image/png').split(',')[1];delete group.userData.texture;delete group.userData.photoSurface;
+ const buffer=await exporter.parseAsync(group,{binary:true,onlyVisible:true}),bytes=new Uint8Array(buffer);let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ scene.remove(group);disposeShelfMiniature(group);return {png,glb:btoa(binary),photoQuad,meshes,triangles,bytes:bytes.length};
+}};
+</script>

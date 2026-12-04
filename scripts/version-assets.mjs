@@ -1,0 +1,10 @@
+import {readFile,readdir,writeFile} from 'node:fs/promises';
+const root=new URL('../',import.meta.url),{version}=JSON.parse(await readFile(new URL('package.json',root),'utf8'));
+const imports={three:'./vendor/three/three.module.min.js'};
+for(const name of (await readdir(new URL('src/',root))).filter(name=>name.endsWith('.js')).sort())imports['./src/'+name]='./src/'+name+'?v='+version;
+const file=new URL('index.html',root);
+let html=await readFile(file,'utf8');
+html=html.replace(/<script type="importmap">.*?<\/script>/,'<script type="importmap">'+JSON.stringify({imports})+'</script>');
+html=html.replace(/(href="\.\/[^"?]+\.css)(?:\?[^\"]*)?"/g,'$1?v='+version+'"');
+html=html.replace(/(src="\.\/src\/boot\.js)(?:\?[^\"]*)?"/,'$1?v='+version+'"');
+await writeFile(file,html);

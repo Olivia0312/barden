@@ -1,0 +1,123 @@
+:root{--ink:#385e48;--paper:#faf6eb;--line:#e0ddce;--font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft Yahei",sans-serif;font-family:var(--font-ui);color:var(--ink);background:#eae8dc}
+body{background:#eae8dc}
+button,input,textarea{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+.device{background:var(--paper);border-color:#bdc7b4;border-width:1px;box-shadow:0 18px 70px #344c3520}
+.device:before{display:none}
+.statusbar{height:32px;padding-top:10px}
+.page-header{min-height:60px;flex:none;border:0;padding:0 64px;background:var(--paper)}
+.page-header:after{display:none}
+.page-header h1{font:500 18px/1.4 var(--font-ui);letter-spacing:.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.page-header:has(.brand-title){min-height:72px}
+.page-header:has(h1:not(.brand-title)) .icon-btn .icon{width:20px;height:20px;stroke-width:1.5}
+.page-header .text-btn{font-size:13px}
+.page-header .left{left:12px}.page-header .right{right:12px}
+.icon-btn{width:48px;height:48px;min-width:48px;min-height:48px;border-radius:50%}
+.icon-btn:active{background:#e6ebdb}
+.text-btn{min-height:48px;min-width:48px;padding:0 10px;font-size:15px;border-radius:24px}
+.pill-btn,.pill-btn.small{min-height:52px;border:1px solid #c9d1bb;background:#f6f7ec;font-size:15px;letter-spacing:0;padding:12px 20px;border-radius:26px}
+.pill-btn.strong{background:var(--ink);border-color:var(--ink);color:#fff9ed}
+.home-view{background:var(--paper)}
+.home-bottom{height:84px;padding:7px 20px max(12px,env(safe-area-inset-bottom));border-top:1px solid #52694f12;background:var(--paper);gap:12px}
+.nav-tile{min-width:0;flex:1;min-height:60px;border-radius:16px;color:#4c6251;gap:5px;font:500 11.5px/1.3 var(--font-ui);letter-spacing:.02em}
+.nav-glyph{position:relative;display:grid;place-items:center;width:32px;height:30px}.nav-tile .icon{width:25px;height:25px;stroke-width:1.55}
+.nav-tile>span:last-child{color:#657461}.nav-tile:active{background:#e8ecdf}
+.nav-tile[data-playing=true] .nav-glyph:after{content:"";position:absolute;right:0;top:0;width:5px;height:5px;background:#66875c;border-radius:50%;box-shadow:0 0 0 2px var(--paper)}
+.home-view:not(.decorate-view) .page-header h1.brand-title{font-size:30px;letter-spacing:.02em;font-weight:400}
+.home-more{color:#4a5f4f}.home-more .icon{width:24px;height:24px;stroke-width:3}
+.room-menu-panel .sheet-head h2{font:500 17px/1.4 var(--font-ui);letter-spacing:.02em}
+.room-menu-links{display:grid;gap:2px}.room-menu-row{width:100%;display:flex;align-items:center;gap:14px;padding:10px 6px;min-height:62px;border:0;background:transparent;color:#405b48;text-align:left;font:500 15px/1.4 var(--font-ui);border-radius:14px}
+.room-menu-row>span:nth-child(2){flex:1}.room-menu-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#edf0e4}.room-menu-icon .icon{width:21px;height:21px;stroke-width:1.6}.room-menu-row>.icon{width:17px;height:17px;color:#929c86}
+.room-menu-row:active{background:#edf0e4}
+.decorate-bottom{height:auto;flex:none;display:flex;flex-direction:row;align-items:center;gap:14px;padding:6px 16px max(14px,env(safe-area-inset-bottom));background:var(--paper);border:0}
+.decorate-bottom .light-row{position:static;display:flex;flex:1;align-items:center;gap:6px;min-width:0;border:0;background:none;padding:0;font-size:12px}
+.light-row input{min-width:0;width:100%;height:44px;accent-color:var(--ink)}
+.light-row span{display:none}
+.light-row .icon{width:20px;flex:none}
+.decorate-bottom .pill-btn{flex:none;width:132px;min-height:52px}
+.sheet-panel{background:var(--paper);border:1px solid #e1decf;border-bottom:0;border-radius:30px 30px 0 0;padding:10px 20px max(24px,env(safe-area-inset-bottom));box-shadow:0 -10px 40px #273e3126;overscroll-behavior:contain}
+.sheet-panel:before{content:"";display:block;width:36px;height:4px;background:#c9ccbd;border-radius:3px;margin:0 auto 6px}
+.sheet-head{border:0;padding:0;margin-bottom:12px;min-height:48px}
+.sheet-head h2{font:500 17px/1.4 var(--font-ui);letter-spacing:.02em}
+.sheet-head .icon-btn{background:#eeefe3}
+.sheet-row{min-height:64px;border-color:var(--line);padding:12px 10px;font-size:15px;border-radius:12px}
+.sheet-row.active{background:#e9eddd}
+.sheet-row small{padding-top:5px}
+.sheet-hint{font-size:12px;color:#757b6b}
+.sheet-input,.field input{min-height:48px;font-size:16px;border-color:#d2d7c5;background:#fffdf6;border-radius:14px}
+.sheet-actions{gap:12px}.sheet-actions .pill-btn{min-width:0}
+.login-tabs{gap:28px;border-color:var(--line)}
+.login-tabs button{font-size:16px;min-height:52px;padding:8px 16px}
+.compose-btn{min-height:56px;min-width:56px;background:var(--ink);color:#fff9ed;border-radius:50%;padding:15px}
+.compose-btn .icon{width:26px;height:26px}
+.reader-view{background:#fbf8ef}.reader-view .page-header{background:#fbf8ef;min-height:64px}
+.reader-view .page-header h1{font-size:18px}
+.reader-text{font-family:"Songti SC",STSong,serif}
+.reader-bottom{height:auto;min-height:108px;padding:4px 16px max(8px,env(safe-area-inset-bottom));background:#fbf8ef;border-color:var(--line)}
+.reader-progress{gap:6px}.reader-progress input{height:44px}
+.reader-actions button{min-height:48px;min-width:48px;font-size:14px;border-radius:20px;flex:1}
+.selection-actions button{min-height:48px}
+.editor-view{background:var(--paper)}.editor-paper{font-family:"Songti SC",STSong,serif}
+.editor-paper input{min-width:0;width:100%}
+.login-view{background:var(--paper)}.login-art{background:#f5ead8 url('./assets/room-home.png') center/cover no-repeat;mask-image:none;border-radius:24px;margin:10px 0;opacity:1}
+.code-wrap button{min-height:48px}.agreement{min-height:48px}.agreement input{width:22px;height:22px}
+.music-art{display:flex;align-items:center;gap:20px;padding:10px 16px 16px;border-radius:24px;background:#eeeada;margin-bottom:12px}
+.music-art img{width:42%;aspect-ratio:1;object-fit:contain}.music-art strong{font-family:Georgia,serif;font-size:24px;font-weight:400}.music-art p{margin:8px 0 0;font-size:12px;color:#7a806c}
+/* One task per screen; scroll content without moving its controls. */
+.notes-view{overflow:hidden;padding:0 22px;background:var(--paper)}
+.notes-view>.page-header{margin:0 -22px;flex-shrink:0}
+.notes-board .icon{width:23px;height:23px;stroke-width:1.5}
+.note-tabs{display:flex;justify-content:flex-start;gap:26px;border-bottom:1px solid var(--line);flex-shrink:0}
+.note-tabs button{position:relative;min-width:64px;min-height:52px;padding:8px 2px;border:0;background:none;color:#7e8474;font:400 15px/1.4 var(--font-ui)}
+.note-tabs button.active{color:var(--ink);border:0;font-weight:600}
+.note-tabs button.active:after{content:"";position:absolute;left:50%;bottom:-1px;width:24px;height:3px;transform:translateX(-50%);border-radius:3px;background:#49664c}
+.notes-toolbar{display:flex;align-items:center;gap:10px;margin:18px 0 12px;flex-shrink:0;min-width:0}
+.notes-toolbar .searchbar{flex:1;min-width:0;height:46px;margin:0;padding:0 13px;border:1px solid transparent;border-radius:13px;background:#efeee4;color:#7c8974}
+.notes-toolbar .searchbar:focus-within{border-color:#839279;background:#f7f7ee}
+.notes-toolbar .searchbar .icon{flex:none;width:17px;height:17px;stroke-width:1.6}
+.notes-toolbar input{width:100%;font:400 16px/1.5 var(--font-ui)}
+.notes-toolbar input::placeholder{font-size:14px;color:#7b8273}
+.thought-compose{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;flex:none;padding:0 14px;border:1px solid #385e48;border-radius:13px;background:#385e48;color:#fffdf4;font:500 13px/1.4 var(--font-ui);white-space:nowrap}
+.thought-compose .icon{width:17px;height:17px;stroke-width:1.6}.thought-compose:active{background:#294a38}
+.notes-list{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 4px max(24px,env(safe-area-inset-bottom));margin:0 -4px;scrollbar-width:none}
+.note-card{display:block;width:100%;text-align:left;padding:22px 20px 16px;margin:0 0 16px;border:1px solid #e5e0d2;border-radius:4px 12px 12px 4px;background:#fffdf6;color:#384e3e;clip-path:none;box-shadow:0 3px 7px #5c503d08,inset 3px 0 #f0ecdf;transition:background .15s}
+.note-card.thought-card{background:#f6f0e4;border-color:#e5ddcf;box-shadow:0 3px 7px #5c503d08,inset 3px 0 #eae1d1}
+.note-card:active{background:#f0f0e2}
+.note-card h2{font:500 21px/1.5 "Songti SC",STSong,serif;letter-spacing:.025em;margin:0 0 14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note-card h2:after{display:none}
+.note-card blockquote{margin:0 0 14px;padding:0 0 0 12px;border-left:2px solid #bdc6ad;font:400 15px/1.85 "Songti SC",STSong,serif;color:#69715e;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note-card p{margin:0;font:400 16px/1.85 "Songti SC",STSong,serif;color:#4c574a;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note-card-footer{display:flex;align-items:center;gap:12px;margin-top:20px;padding-top:12px;border-top:1px solid #e5e0d280;font:400 11px/1.5 var(--font-ui);color:#76806e}
+.note-card .source{display:flex;align-items:center;gap:7px;min-width:0;font:inherit;color:inherit}.note-card .source .icon{flex:none;width:14px;height:14px;stroke-width:1.5}.note-card .source>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-card .date{float:none;margin-left:auto;flex:none;white-space:nowrap;font:inherit;font-variant-numeric:tabular-nums;color:inherit}
+.notes-list .empty-state{padding:72px 12px;font:400 14px/1.8 var(--font-ui);color:#79816f}.notes-list .empty-state>.icon{width:30px;height:30px;stroke-width:1.2;color:#9ba68f}.notes-list .empty-state p{margin:16px 0 0}
+.empty-state .text-btn{display:block;margin:10px auto 0}
+.editor-paper{margin:12px 0;padding:24px 20px;background:#fffdf6;border:1px solid #e5e0d2;border-radius:4px 12px 12px 4px;clip-path:none;box-shadow:0 3px 7px #5c503d08;overflow-y:auto;flex-shrink:1}
+.editor-paper input{font-size:22px;flex-shrink:0;border-color:#e5e0d2}.editor-paper textarea{min-height:130px;flex:1 0 130px;font-size:17px}
+.editor-paper input::placeholder,.editor-paper textarea::placeholder{color:#919684}
+.editor-paper blockquote{font-size:15px;max-height:140px;overflow-y:auto;flex-shrink:0;overflow-wrap:anywhere;border-color:#bdc6ad}.editor-paper .paper-meta{padding-top:16px;line-height:1.6;font-family:var(--font-ui);overflow-wrap:anywhere}
+.editor-view{padding-bottom:max(12px,env(safe-area-inset-bottom))}.editor-pin-toggle{flex-shrink:0}
+.sheet-head{position:sticky;top:-10px;z-index:2;background:var(--paper);padding:6px 0;margin-top:-2px}
+.sheet-head h2{min-width:0;overflow-wrap:anywhere}.sheet-head .icon-btn{flex-shrink:0}
+.sheet-panel>p{line-height:1.8;font-size:14px}.sheet-row span{overflow-wrap:anywhere;min-width:0}.sheet-row>.icon{flex-shrink:0}
+.sheet-panel .danger{color:#a75443;background:#f9eae0;border-color:#e4c8b8}.sheet-actions .pill-btn{font-size:14px;padding:12px 10px}
+.login-art{flex-shrink:0;min-height:160px;height:25%;background:linear-gradient(145deg,#e4e9d7,#efe4d0);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#50694b;gap:12px}
+.login-art strong{font:italic 56px Georgia,serif;font-weight:400}.login-art span{font:14px "Songti SC",serif;letter-spacing:.12em}
+.login-demo{font-size:12px;text-align:center;color:#75816c;margin:12px 0 0}.agreement{font-size:12px;line-height:1.6}
+.guide-panel{padding-left:24px;padding-right:24px}.guide-panel .sheet-head{margin-bottom:8px}
+.guide-panel .sheet-head h2{font-size:17px}.guide-panel .sheet-head .text-btn{color:#78816e;font-size:14px}
+.guide-art{position:relative;display:grid;place-items:center;background:#edf0e3;border-radius:24px;margin:8px 0 20px;height:156px}
+.guide-art img{width:142px;height:142px;object-fit:contain}.guide-art>span{position:absolute;right:18px;bottom:12px;font:italic 40px Georgia,serif;color:#c5cfb8}
+.guide-content h3{font:600 21px/1.5 "Songti SC",STSong,serif;margin:0 0 14px;color:var(--ink)}
+.guide-content p{font-size:14px;line-height:1.9;color:#66755d;margin:8px 0}
+.guide-progress{display:flex;gap:6px;justify-content:center;padding:16px 0 8px}.guide-progress span{width:6px;height:6px;border-radius:5px;background:#d5dacb}.guide-progress .active{width:20px;background:#67835c}
+.guide-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:8px}.guide-actions .pill-btn{margin:0;width:auto;min-width:140px}.guide-actions .text-btn{font-size:14px}
+@media(max-height:650px){.guide-art{height:104px;margin-bottom:12px}.guide-art img{width:100px;height:100px}.guide-content h3{font-size:19px;margin-bottom:8px}.guide-content p{font-size:13px;line-height:1.7}.guide-progress{padding-top:8px}}
+@media(max-width:500px){body{background:var(--paper)}.device{border:0;border-radius:0;height:100svh}.statusbar{height:max(10px,env(safe-area-inset-top));padding:0}.statusbar>*{display:none}.page-header{min-height:64px}}
+@supports(height:100dvh){@media(max-width:500px){.device{height:100dvh}#app{min-height:100dvh}}}
+.native-app #app{min-height:var(--native-viewport-height,100dvh)}
+.native-app .device{height:var(--native-viewport-height,100dvh);border:0;border-radius:0;box-shadow:none}
+.native-app .home-bottom{height:calc(72px + env(safe-area-inset-bottom))}
+@media(max-width:350px){.sheet-panel{padding-left:14px;padding-right:14px}.page-header{padding-left:62px;padding-right:62px}.reader-text{padding:20px}.decorate-bottom{gap:10px}}
+@media(max-height:700px){.room3d-editbar{top:8px}.home-bottom{height:78px}.room3d-dock{height:124px}.room3d-selection nav button{min-height:54px}.decorate-bottom{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+.storage-conflict{position:fixed;z-index:500;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(400px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #cdbd94;border-radius:18px;background:#fff6db;color:#594f32;box-shadow:0 8px 30px #3c321b26;font:13px/1.6 var(--font-ui)}.storage-conflict span{flex:1}.storage-conflict button{flex-shrink:0;min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:#655a3b;color:#fff9e9;font:inherit}

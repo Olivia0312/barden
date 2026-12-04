@@ -1,0 +1,8 @@
+{
+  "kind": "apollo-bust",
+  "asset": "apollo-bust-v2.png",
+  "tool": "imagegen (built-in)",
+  "type": "transparent raster shelf ornament, not a 3D mesh",
+  "transparent_background": true,
+  "prompt": "Use case: stylized-concept. Asset type: a SINGLE transparent PNG shelf ornament sprite for Barden, a cozy low-poly 3D reading room mobile app. Primary request: an elegant small classical Greek Apollo plaster bust, head and shoulders with beautifully sculpted curly hair, natural classical facial anatomy, drapery across one shoulder and a simple low rectangular plinth. Warm ivory plaster, matte rough surface with subtle broad planar modeling. High-quality tasteful Blender game prop render, simplified sculptural forms and restrained detail appropriate for display at 120px tall, NOT a photograph, NOT a flat vector illustration, NOT a cartoon person. Camera almost frontal, orthographic, looking slightly down about 8 degrees and from 15 degrees to the figure's right. Neutral relaxed expression, carved blank marble eyes, no painted pupils. Natural neck proportions and recognizable classical Greek nose and lips. Lighting: warm soft key from upper left, muted sage ambient reflected light, subdued right-side shadows, gentle contact shadow directly below the plinth. Consistent with handcrafted 3D furniture in muted oak/olive/cream palette. Composition: exactly one complete bust centered on a portrait 4:5 canvas, fills 90% of height, very little transparent top or bottom margin, all edges visible. Fully transparent background and preserved alpha, no room, no table, no text, no decorative borders, no label, no watermark. Do not add any other objects."
+}

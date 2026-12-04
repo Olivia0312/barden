@@ -1,0 +1,48 @@
+{
+  "name": "barden",
+  "version": "0.34.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/version-assets.mjs && node scripts/start-accounts.mjs",
+    "test:books": "node scripts/test-python.mjs && node tests/book-search-browser.mjs",
+    "test:ui": "node tests/startup-browser.mjs && node tests/ambience-browser.mjs && node tests/room-cat-browser.mjs && node tests/profile-browser.mjs && node tests/shelf-browser.mjs && node tests/notes-browser.mjs && node tests/music-volume-browser.mjs && node tests/room-refresh-browser.mjs && node tests/home-navigation-browser.mjs && node tests/home-closeup-browser.mjs && node tests/onboarding-browser.mjs && node tests/ui-flow-browser.mjs && node tests/browser.mjs && node tests/room-life-browser.mjs && node tests/room-atmosphere-browser.mjs",
+    "test:reader": "node tests/reader-browser.mjs && node tests/reader-upgrade-browser.mjs && node tests/reader-preview.mjs",
+    "check": "node --check src/app.js && node --check src/onboarding.js && node --check src/core.js && node --check src/epub-content.js && node --check src/book-content-upgrade.js && node --check src/reader.js && node --check src/reader-model.js && node --check src/room-atmosphere.js && node --check src/room-atmosphere-ui.js && node --check src/room-atmosphere-scene.js && node --check src/room-books.js && node --check src/room-life.js && node --check src/room-life-ui.js && node --check src/room-life-scene.js && node --check src/ambient-audio.js && node --check src/room-camera.js && node --check src/room-3d.js && node --check src/room-3d-drop.js && node --check src/room-3d-model.js && node --check src/room-3d-scene.js && node --check src/nordic-catalog.js && node --check src/nordic-models.js && node --check src/book-search.js && node --check src/book-import.js && node --check scripts/start.mjs && node --check src/room-cat-model.js && node --check src/room-cat-scene.js && node --check src/boot.js && node --check scripts/version-assets.mjs && node --check src/music-client.js && node --check src/music-library.js && node --check src/music-audio.js && node --check server/music/service.mjs && node --check server/music/source.mjs && node --check src/music-order.js && node --check src/reading-stats.js && node --check src/reading-stats-ui.js && node --check src/platform.js && node --check scripts/build-native.mjs && node --check src/native-sources.js && node --check src/state-store.js && node --check src/personal-room.js && node --check src/personal-furniture.js && node --check src/photo-editor.js && node --check src/cinema.js && node --check src/state-writes.js && node --check src/library-search.js && node --check src/study-backup.js && node --check src/backup-ui.js && node --check src/account-client.js && node --check src/account-ui.js && node --check src/placement-feedback.js && node --check src/shelf-layout.js && node --check src/shelf-ui.js && node --check src/shelf-decor-models.js && node --check src/book-opening.js",
+    "test": "node --test tests/*.test.mjs",
+    "version:assets": "node scripts/version-assets.mjs",
+    "music:start": "node server/music/service.mjs",
+    "test:music": "node --test tests/music-service.test.mjs && node tests/music-browser.mjs && node tests/music-volume-browser.mjs && node tests/music-modes-browser.mjs",
+    "test:reading-stats": "node --test tests/reading-stats.test.mjs && node tests/reading-stats-browser.mjs",
+    "build:native": "node scripts/build-native.mjs",
+    "ios:sync": "npm run build:native && cap sync ios",
+    "ios:open": "cap open ios",
+    "ios:run": "npm run ios:sync && cap run ios",
+    "test:native": "npm run ios:sync && node tests/native-bundle-browser.mjs",
+    "test:storage": "node tests/storage-recovery-browser.mjs",
+    "test:personal": "node --test tests/personal-room.test.mjs && node tests/personal-room-browser.mjs",
+    "test:library-backup": "node --test tests/study-backup.test.mjs tests/state-writes.test.mjs && node tests/library-backup-browser.mjs && node tests/state-conflict-browser.mjs",
+    "start:legacy": "node scripts/version-assets.mjs && node scripts/start.mjs",
+    "test:accounts": "node scripts/test-python.mjs test_accounts.py && node tests/accounts-browser.mjs",
+    "test:placement": "node --test tests/collision.test.mjs tests/surface-drop.test.mjs && node tests/placement-feedback-browser.mjs",
+    "test:shelf": "node --test tests/shelf-layout.test.mjs tests/study-backup.test.mjs && node tests/shelf-decor-browser.mjs && node tests/shelf-cover-browser.mjs",
+    "test:book-opening": "node tests/book-opening-browser.mjs",
+    "setup": "node scripts/setup.mjs",
+    "setup:music": "npm --prefix server/music ci --ignore-scripts",
+    "test:python": "node scripts/test-python.mjs",
+    "test:smoke": "node tests/book-opening-browser.mjs && node tests/shelf-cover-browser.mjs && node tests/shelf-decor-browser.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "playwright": "1.62.1"
+  },
+  "description": "A personal 3D reading room: books, music, notes and a space of your own.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}

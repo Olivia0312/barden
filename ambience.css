@@ -1,0 +1,45 @@
+.home-view:not(.decorate-view)>.page-header{justify-content:flex-start;padding-left:76px;padding-right:112px}
+.home-view>.page-header .right{display:flex;gap:2px}
+.home-ambience .icon{width:23px;height:23px;stroke-width:1.5}
+.home-ambience[aria-expanded=true]{background:#e9eddf}
+.device{--ambience-height:min(358px,44svh)}
+.device.has-ambience>.home-view{padding-bottom:var(--ambience-height)}
+.device.has-ambience .home-bottom,.device.has-ambience .decorate-bottom{display:none}
+.sheet-panel.ambience-panel{height:var(--ambience-height);max-height:none;overflow:hidden;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:8px 20px max(12px,env(safe-area-inset-bottom));box-shadow:0 -4px 16px #344c3510}
+.ambience-panel:before{flex:none;margin-bottom:2px}
+.ambience-panel .sheet-head{position:static;flex:none;padding:0;margin:0;min-height:48px}
+.ambience-panel .sheet-head h2{font:500 17px/1.4 var(--font-ui);letter-spacing:.02em}
+.ambience-panel .sheet-head .icon-btn{width:44px;min-width:44px;height:44px;min-height:44px;background:transparent}
+.ambience-tabs{display:flex;flex:none;border-bottom:1px solid var(--line);margin-bottom:10px;gap:18px}
+.ambience-tabs button{min-height:44px;min-width:44px;padding:0 6px;border:0;border-bottom:2px solid transparent;background:none;color:#7a8271;font:500 13px var(--font-ui)}
+.ambience-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.ambience-content{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;padding:0 2px 6px}
+.ambience-content .scene-list{display:flex;overflow-x:auto;gap:10px;padding-bottom:6px;scroll-snap-type:x proximity}
+.ambience-content .scene-card{flex:0 0 225px;margin:0;scroll-snap-align:start;border-radius:16px}
+.ambience-content .scene-choose{padding:12px;min-height:74px;gap:10px}
+.ambience-content .scene-choose strong{font-size:17px}.ambience-content .scene-choose small{font-size:11px}
+.ambience-content .scene-symbol{font-size:26px;width:30px}.ambience-content .scene-active{font-size:10px;white-space:nowrap}
+.ambience-content .scene-card-tools{padding:0 10px;min-height:44px;font-size:11px}
+.ambience-content .scene-card-tools button{font-size:12px;min-height:44px;min-width:44px}
+.ambience-content>.life-wide{min-height:44px;margin-top:6px;font-size:13px;background:#edf0e4;border-color:transparent;color:var(--ink)}
+.ambience-range-head,.ambience-time-row{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
+.ambience-panel .ambience-range-head label,.ambience-panel .ambience-time-row label{margin:0;font-size:12px}
+.ambience-range-head output,.ambience-time-row output{font-size:12px;font-variant-numeric:tabular-nums;margin-left:8px;color:#7c8572}
+.ambience-time-row>button{min-height:44px;border:0;border-radius:12px;background:transparent;color:#7a8271;font-size:12px;padding:0 10px}
+.ambience-time-row>button[aria-pressed=true]{background:#e8eddf;color:var(--ink)}
+.ambience-panel .life-range{display:block;height:36px;margin:0;min-height:44px}
+.ambience-panel .atmosphere-presets{margin:0;gap:6px}
+.ambience-panel .atmosphere-presets button{font-size:12px;min-height:44px;border-radius:12px}
+.ambience-weather{display:flex;align-items:center;gap:12px;margin-top:10px}
+.ambience-weather .life-options{flex:1;gap:6px;margin:0}.ambience-weather .life-options button{font-size:12px;min-height:44px;border-radius:12px}
+.ambience-weather>.atmosphere-toggle{width:auto;min-height:44px;gap:10px;padding:0 2px;border:0;background:none;font-size:12px}
+.ambience-lamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.ambience-lamps .atmosphere-toggle{gap:6px;padding:10px;min-height:68px;border-radius:14px;font-size:12px}
+.ambience-lamps .atmosphere-toggle small{font-size:10px}
+.ambience-panel .atmosphere-toggle i{width:30px;height:18px;flex-shrink:0}.ambience-panel .atmosphere-toggle i:after{width:12px;height:12px;top:3px;left:3px}
+.ambience-panel .atmosphere-toggle[aria-checked=true] i:after{transform:translateX(12px)}
+.furniture-toolbar{position:sticky;top:-10px;z-index:3;background:var(--paper);padding-top:10px;margin-top:-10px}
+.furniture-toolbar .sheet-head{position:static}
+.furniture-toolbar .furniture-intro{line-height:1.8}
+.furniture-toolbar .furniture-categories{background:var(--paper);padding:3px 0 14px;overscroll-behavior-x:contain}
+@media(max-width:350px){.home-view:not(.decorate-view)>.page-header{padding-left:68px;padding-right:108px}.home-view:not(.decorate-view) .page-header h1.brand-title{font-size:26px}.sheet-panel.ambience-panel{padding-left:14px;padding-right:14px}.ambience-weather{gap:8px}}

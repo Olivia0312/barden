@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "renderer": "Barden orthographic miniatures",
+  "items": [
+    {
+      "kind": "oak-frame",
+      "photoQuad": [
+        [
+          0.21889766557130502,
+          0.1906089612349397
+        ],
+        [
+          0.7582203007183228,
+          0.2028302413513829
+        ],
+        [
+          0.21889766557130502,
+          0.790427443915501
+        ]
+      ],
+      "meshes": 8,
+      "triangles": 2054,
+      "bytes": 147856
+    },
+    {
+      "kind": "globe",
+      "photoQuad": null,
+      "meshes": 8,
+      "triangles": 5728,
+      "bytes": 206328
+    },
+    {
+      "kind": "apollo-bust",
+      "asset": "apollo-bust-v2.png",
+      "tool": "imagegen",
+      "metadata": "imagegen-apollo.json"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Furniture asset export</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js"}}</script>
+<canvas id="export-canvas" width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFExporter} from '../vendor/three/exporters/GLTFExporter.js';
+import {NORDIC_CATALOG} from '../src/nordic-catalog.js';
+import {createNordicFurniture,disposeFurniture} from '../src/nordic-models.js';
+const canvas=document.querySelector('canvas'),renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(512,512,false);renderer.setClearColor(0x000000,0);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight('#fff5df','#8b947e',2.6));
+const sun=new THREE.DirectionalLight('#fff0d5',3);sun.position.set(-3,6,5);scene.add(sun);
+const fill=new THREE.DirectionalLight('#d7e3e0',1);fill.position.set(4,3,-2);scene.add(fill);
+const camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,100),exporter=new GLTFExporter();
+window.furnitureExport={catalog:NORDIC_CATALOG,async render(id){
+  const def=NORDIC_CATALOG.find(item=>item.id===id),group=createNordicFurniture(id);scene.add(group);scene.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+  camera.position.copy(center).add(new THREE.Vector3(...(def.wall?[2,1.5,6]:[4,3,5])));camera.lookAt(center);camera.updateMatrixWorld();
+  const projected=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])projected.push(new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
+  const span=Math.max(...projected.map(v=>Math.abs(v.x)),...projected.map(v=>Math.abs(v.y)))*1.17;
+  camera.left=camera.bottom=-span;camera.right=camera.top=span;camera.updateProjectionMatrix();renderer.render(scene,camera);
+  const png=canvas.toDataURL('image/png').split(',')[1];
+  let meshes=0,triangles=0;group.traverse(n=>{if(n.isMesh){meshes++;triangles+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3;}});
+  const buffer=await exporter.parseAsync(group,{binary:true,onlyVisible:true});const bytes=new Uint8Array(buffer);let binary='';
+  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  scene.remove(group);disposeFurniture(group);
+  return {png,glb:btoa(binary),stats:{meshes,triangles,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},size:size.toArray(),bytes:bytes.length}};
+}};
+</script>

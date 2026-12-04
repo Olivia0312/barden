@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Barden · 家具素材库</title>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4efdf;color:#354b3a;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:1500px;margin:auto;padding:50px 50px 40px}header{display:flex;justify-content:space-between;align-items:end;margin-bottom:30px}h1{font:38px/1.2 "Songti SC",STSong,serif;margin:0 0 12px;font-weight:500;letter-spacing:.12em}header p{margin:0;color:#78816b;font-size:13px;letter-spacing:.08em}.back{color:#526b4b;text-decoration:none;font-size:13px;white-space:nowrap}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}.card{border:1px solid #dad5c2;background:#eee9db;border-radius:8px;padding:12px;cursor:pointer;color:inherit;text-align:left;font:inherit}.picture{display:block;aspect-ratio:1}.picture img{width:100%;height:100%;object-fit:contain}.label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px}.label strong{font-size:15px;font-weight:500}.label span{font-size:11px;color:#899077}.card small{font-size:11px;color:#81846e}footer{display:flex;justify-content:space-between;gap:20px;margin-top:25px;font-size:12px;color:#7a816b}a{color:#496545}dialog{border:1px solid #c7cbb3;border-radius:20px;padding:0;background:#f4efdf;color:inherit;width:min(94vw,650px);max-height:90dvh;overflow:auto}dialog::backdrop{background:#2e3a3166}dialog header{margin:0;padding:20px 24px;align-items:center}dialog h2{font-size:20px;font-weight:500;margin:0}dialog button{border:0;background:none;color:#456044;font-size:25px;width:44px;height:44px}#viewer{height:min(52dvh,450px);width:100%;touch-action:none}#viewer canvas{width:100%;height:100%;display:block}dialog footer{padding:0 24px 24px;margin:0;align-items:center}.download{padding:12px 18px;background:#3f5d46;color:#fff7e5;border-radius:22px;text-decoration:none;font-size:14px}@media(max-width:800px){main{padding:28px 18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}h1{font-size:28px}header{gap:15px}.label strong{font-size:13px}footer{line-height:1.7;flex-direction:column}}
+</style></head><body><main><header><div><h1>北欧书房</h1><p>20 件家具与生活小物 · 浅木 / 奶油 / 鼠尾草</p></div><a class="back" href="./?v=0.6.1">在原型里摆放 ↗</a></header><div class="grid"></div><footer><span>点击单件，转动查看细节</span><span>Barden · 3D 家具系列 02</span></footer></main>
+<dialog><header><h2></h2><button aria-label="关闭详情">×</button></header><div id="viewer"></div><footer><span>拖动旋转 · 双指或滚轮缩放</span><a class="download" download>下载 GLB 模型</a></footer></dialog>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from './vendor/three/OrbitControls.js';
+import {NORDIC_CATALOG} from './src/nordic-catalog.js';
+import {createNordicFurniture,disposeFurniture} from './src/nordic-models.js';
+const grid=document.querySelector('.grid'),dialog=document.querySelector('dialog'),host=document.querySelector('#viewer');let cleanup=null;
+grid.innerHTML=NORDIC_CATALOG.map((item,i)=>`<button class="card" data-id="${item.id}" aria-label="查看${item.name}"><span class="picture"><img src="${item.thumbnail}" alt="${item.name}"></span><span class="label"><strong>${item.name}</strong><span>${String(i+1).padStart(2,'0')}</span></span><small>${item.caption}</small></button>`).join('');
+grid.addEventListener('click',event=>{
+  const id=event.target.closest('[data-id]')?.dataset.id,item=NORDIC_CATALOG.find(item=>item.id===id);if(!item)return;
+  cleanup?.();dialog.querySelector('h2').textContent=item.name;dialog.querySelector('.download').href=item.model;dialog.showModal();
+  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;host.replaceChildren(renderer.domElement);
+  const scene=new THREE.Scene(),group=createNordicFurniture(id);scene.add(group,new THREE.HemisphereLight('#fff5df','#8b947e',2.6));const light=new THREE.DirectionalLight('#fff0d5',3);light.position.set(-3,6,5);scene.add(light);
+  const box=new THREE.Box3().setFromObject(group),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),span=Math.max(size.x,size.y,size.z)*1.7;
+  const camera=new THREE.PerspectiveCamera(35,1,.01,100),controls=new OrbitControls(camera,renderer.domElement);camera.position.copy(center).add(new THREE.Vector3(4,3,5).normalize().multiplyScalar(span*1.7));controls.target.copy(center);controls.update();
+  const draw=()=>renderer.render(scene,camera),resize=()=>{renderer.setSize(host.clientWidth,host.clientHeight);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();draw();};
+  controls.addEventListener('change',draw);const observer=new ResizeObserver(resize);observer.observe(host);resize();
+  cleanup=()=>{observer.disconnect();controls.dispose();disposeFurniture(group);renderer.dispose();renderer.forceContextLoss();host.replaceChildren();cleanup=null;};
+});
+dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>cleanup?.());
+</script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f0e7"><title>Barden · 阅读椅样品</title>
+  <link rel="stylesheet" href="./furniture-sample.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+  <main class="sample-shell">
+    <header><a href="./?view=home&v=0.26.0" class="brand">Barden<span>家具工坊</span></a><span class="edition">STUDY 01</span></header>
+    <section class="viewer" aria-label="阅读椅三维预览">
+      <canvas aria-label="拖动旋转阅读椅，双指或滚轮缩放" tabindex="0"></canvas>
+      <div class="mode-switch" role="group" aria-label="预览场景"><button data-mode="studio" aria-pressed="true">单品</button><button data-mode="room" aria-pressed="false">放进小屋</button></div>
+      <div class="view-actions"><button data-view="front" aria-label="正面视角">正面</button><button data-view="back" aria-label="背面视角">背面</button><button data-view="detail" aria-label="查看布料细节">细节</button><button data-view="reset" aria-label="恢复默认视角">↺</button></div>
+      <div class="loading" role="status">正在准备样品…</div>
+      <p class="gesture">拖动旋转 · 双指缩放</p>
+    </section>
+    <aside class="details">
+      <p class="eyebrow">THE READING CHAIR</p><h1>慢坐</h1><p class="description">一把可以窝进去的阅读椅。</p>
+      <div class="rule"></div>
+      <div class="material-line"><span>织物</span><output id="color-name">陶土橘</output></div>
+      <div class="swatches" role="group" aria-label="椅身颜色"><button data-color="terracotta" aria-label="陶土橘" aria-pressed="true"><i style="--swatch:#b65b3e"></i></button><button data-color="olive" aria-label="橄榄绿" aria-pressed="false"><i style="--swatch:#777e5c"></i></button><button data-color="oat" aria-label="燕麦色" aria-pressed="false"><i style="--swatch:#c8b69a"></i></button></div>
+      <label class="pillow-option"><span>条纹靠垫</span><input type="checkbox" id="pillow-toggle" checked><span class="toggle" aria-hidden="true"></span></label>
+      <div class="material-notes"><span>细织软包</span><span>包边缝线</span><span>胡桃木脚</span></div>
+      <button class="download" id="download">下载 3D 模型 <span>↓</span></button>
+      <p class="footnote">独立样品 · 不改变现有书房</p>
+    </aside>
+  </main>
+  <p class="notice" role="status" hidden></p>
+  <script type="module" src="./src/furniture-sample.js"></script>
+</body>
+</html>
