@@ -285,13 +285,13 @@ class AccountHandler(Handler):
         self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
 
     def music_proxy(self, path, mutation):
-        if path.rsplit('/',1)[-1] not in ['status','verify','qr','check','resume-verification','disconnect','playlists','tracks','play']:
+        if path.rsplit('/',1)[-1] not in ['status','verify','qr','check','sms-send','sms-login','resume-verification','disconnect','playlists','tracks','play']:
             raise SourceError('找不到此功能。',404,'not_found')
         with self.server.session_lock:
             item=self.server.music_sessions.setdefault(self.owner,{'lock':threading.Lock(),'cookie':''})
         with item['lock']:
             try:
-                response=requests.request('POST' if mutation else 'GET','http://127.0.0.1:4174'+path,json=self.account_body() if mutation else None,headers={'Origin':'http://localhost:4173','X-Barden-Request':'1','Cookie':item['cookie']},timeout=25)
+                response=requests.request('POST' if mutation else 'GET','http://127.0.0.1:4174'+path,json=self.account_body() if mutation else None,headers={'Origin':'http://localhost:4173','X-Barden-Request':'1','X-Barden-Music-Owner':self.owner,'Cookie':item['cookie']},timeout=25)
                 if 'barden_music' in response.cookies:
                     item['cookie']='barden_music='+response.cookies['barden_music']
                 self.json(response.json(),response.status_code)

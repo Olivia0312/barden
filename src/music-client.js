@@ -11,7 +11,7 @@ export async function musicRequest(action,data,signal){
   const timeout=setTimeout(abort,22000);
   try{
     const response=await fetch('http://'+location.hostname+':4174/api/music/'+action,{method:data===undefined?'GET':'POST',credentials:'include',cache:'no-store',signal:controller.signal,headers:data===undefined?{}:{'Content-Type':'application/json','X-Barden-Request':'1'},body:data===undefined?undefined:JSON.stringify(data)});
-    const result=await response.json();if(!response.ok){const error=Error(result.error||'音乐连接暂时不可用。');error.code=result.code;error.pending=result.pending===true;error.verification=result.verification;throw error;}return result;
+    const result=await response.json();if(!response.ok){const error=Error(result.error||'音乐连接暂时不可用。');error.code=result.code;error.pending=result.pending===true;error.verification=result.verification;error.retryAfter=Number(result.retryAfter)||0;throw error;}return result;
   }catch(error){if(signal?.aborted)throw error;if(error.name==='AbortError')throw Error('音乐连接超时，请重试。');if(error instanceof TypeError)throw Error('音乐服务尚未连接，请确认本机预览服务正在运行。');throw error;}
   finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
 }

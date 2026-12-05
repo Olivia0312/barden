@@ -94,6 +94,20 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(response.status_code,403)
         response=requests.get(self.base+'/api/auth/session',headers={**headers,'Host':'unknown.example.test','X-Forwarded-Host':'api.example.test'},timeout=5)
         self.assertEqual(response.status_code,403)
+
+    def test_sms_actions_forward_only_with_authenticated_owner(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        a=self.client('sms-a@example.test');b=self.client('sms-b@example.test');calls=[]
+        def upstream(method,url,**options):
+            calls.append((url.rsplit('/',1)[-1],options['headers']['X-Barden-Music-Owner'],options['headers']['Cookie']))
+            jar=requests.cookies.RequestsCookieJar();jar.set('barden_music','private-sms-session')
+            return SimpleNamespace(status_code=200,cookies=jar,json=lambda:{'sent':True})
+        with patch('accounts.requests.request',side_effect=upstream):
+            self.assertEqual(a.post(self.base+'/api/music/sms-send',json={'phone':'13800000000'},headers={'X-Barden-Music-Owner':'forged'}).status_code,200)
+            self.assertEqual(a.post(self.base+'/api/music/sms-login',json={'phone':'13800000000','captcha':'123456'}).status_code,200)
+            self.assertEqual(b.post(self.base+'/api/music/sms-login',json={'phone':'13800000000','captcha':'123456'}).status_code,200)
+        self.assertEqual(calls,[('sms-send',a.headers['X-Barden-Account'],''),('sms-login',a.headers['X-Barden-Account'],'barden_music=private-sms-session'),('sms-login',b.headers['X-Barden-Account'],'')])
     def test_password_login_validation_and_native_bearer(self):
         a=self.client('a@example.test');a.post(self.base+'/api/auth/logout',json={})
         self.assertEqual(a.post(self.base+'/api/auth/login',json={'email':'a@example.test','password':'wrong-password'}).status_code,401)

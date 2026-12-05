@@ -59,6 +59,7 @@ export function sourceError(error){
 }
 const stages=new Map([
   ['/api/login/qrcode/unikey','qr'],['/api/login/qrcode/client/login','confirm'],
+  ['/api/sms/captcha/sent','sms-send'],['/api/w/login/cellphone','sms-login'],
   ['/api/w/nuser/account/get','profile'],['/api/user/playlist','playlists'],
   ['/api/v6/playlist/detail','tracks'],['/api/v3/song/detail','songs'],
   ['/api/song/enhance/player/url/v1','playback']
@@ -73,7 +74,9 @@ export function songView(song){return {id:String(song.id),name:String(song.name|
 export class NeteaseSource{
   constructor(protocol,{onFailure=()=>{}}={}){this.protocol=protocol;this.cookie={};this.user=null;this.verification=null;this.onFailure=onFailure;}
   failure(path,error,retry){
-    const mapped=sourceError(error),upstream=Number(error?.body?.code??error?.code??error?.status);
+    let mapped=sourceError(error);const upstream=Number(error?.body?.code??error?.code??error?.status);
+    if(stages.get(path)==='sms-login'&&[400,501,502,503,505,509].includes(upstream)&&!['source_timeout','source_network'].includes(mapped.code))mapped=new MusicError('验证码不正确或已失效，请检查后重试。',400,'sms_invalid');
+    if(mapped.code==='sms_invalid')this.verification=null;
     if(mapped.code==='source_verification'){
       const url=verificationURL(error?.body?.data);
       this.verification=url&&retry?{url,expiresAt:Date.now()+10*60*1000,retry,image:''}:null;
@@ -94,12 +97,13 @@ export class NeteaseSource{
     const body=result.body||{};
     const code=Number(body.code),valid=code===200||(path==='/api/login/qrcode/client/login'&&[800,801,802,803].includes(code));
     if(!valid)throw this.failure(path,{body},retry);
+    if(this.verification?.retry?.path===path)this.verification=null;
     return body;
   }
   rememberCookies(cookies){for(const raw of Array.isArray(cookies)?cookies:[]){if(typeof raw!=='string')continue;const pair=raw.split(';')[0],at=pair.indexOf('=');if(at>0)this.cookie[pair.slice(0,at)]=pair.slice(at+1);}}
   async verificationView(){
     const challenge=this.verification;if(!challenge)return null;
-    if(Date.now()>=challenge.expiresAt)return {expired:true};
+    if(Date.now()>=challenge.expiresAt){this.verification={expiresAt:challenge.expiresAt};return {expired:true};}
     if(!challenge.image){try{challenge.image=await this.protocol.qr.toDataURL(challenge.url,{width:280,margin:2,errorCorrectionLevel:'M'});}catch{}}
     if(this.verification!==challenge)return null;
     return Date.now()>=challenge.expiresAt?{expired:true}:{url:challenge.url,image:challenge.image,expiresAt:challenge.expiresAt};
@@ -113,8 +117,11 @@ export class NeteaseSource{
     const result={stage:stages.get(path),code:Number(body.code)};
     if(result.stage==='qr')Object.assign(result,await this.qrResult(body));
     if(result.stage==='profile')result.user=this.profileResult(body);
+    if(result.stage==='sms-login'&&body.profile?.userId)result.user=this.profileResult(body);
     return result;
   }
+  async sendSMS({phone,countrycode}){await this.call('/api/sms/captcha/sent',{ctcode:countrycode,secrete:'music_middleuser_pclogin',cellphone:phone},'weapi');}
+  async loginSMS({phone,countrycode,captcha}){const body=await this.call('/api/w/login/cellphone',{type:'1',https:'true',phone,countrycode,captcha,remember:'true',secureCaptcha:''},'weapi');return body.profile?.userId?this.profileResult(body):null;}
   async qrResult(result){const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}
   async qr(){return this.qrResult(await this.call('/api/login/qrcode/unikey',{type:3}));}
   async check(key){const result=await this.call('/api/login/qrcode/client/login',{key,type:3});return Number(result.code);}

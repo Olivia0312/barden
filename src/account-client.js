@@ -8,7 +8,7 @@ export async function accountRequest(path,data,{identity=account.user?.id||''}={
   let response;
   try{response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Barden-Request':'1','X-Barden-Account':identity,...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(webDeployment&&path==='auth/session'?100000:30000)});}catch{const error=Error('暂时连不上账号服务，本次更改尚未同步。');error.code='network';throw error;}
   let result;try{result=await response.json();}catch{const error=Error('账号服务返回的内容无效，请重试。');error.status=response.status;throw error;}
-  if(!response.ok){const error=Error(result.error||'暂时无法完成请求。');error.code=result.code;error.status=response.status;error.pending=result.pending===true;error.verification=result.verification;throw error;}return result;
+  if(!response.ok){const error=Error(result.error||'暂时无法完成请求。');error.code=result.code;error.status=response.status;error.pending=result.pending===true;error.verification=result.verification;error.retryAfter=Number(result.retryAfter)||0;throw error;}return result;
 }
 export async function initializeAccount(){
   if(localWeb){Object.assign(account,{enabled:false,user:null,error:'',server:'',local:true});globalThis.bardenAccountId='';globalThis.bardenAccountService=false;return account;}

@@ -16,6 +16,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.BARDEN_CHROME_PATH||undefined,headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}}),calls=[],errors=[];
+let smsInvalid=true,smsRestricted=false;
 let pending=false,connected=false,blocked=true,phase='confirm',verification=null;
 const challenge={url:'https://st.music.163.com/encrypt-pages?verifyToken=fixture',image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',expiresAt:Date.now()+600000};
 if(process.env.BARDEN_MUSIC_SCREENSHOT){const {default:qr}=await import('../server/music/node_modules/qrcode/lib/index.js');challenge.image=await qr.toDataURL(challenge.url,{width:280,margin:2});}
@@ -23,6 +24,9 @@ page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/api/music/**',async route=>{
   const action=new URL(route.request().url()).pathname.split('/').at(-1);calls.push(action);
   let status=200,body={};const user={id:'1',name:'测试读者'};
+  if(action==='disconnect'){connected=false;pending=false;verification=null;}
+  if(action==='sms-send')body={sent:true,retryAfter:60};
+  if(action==='sms-login'){if(smsRestricted){status=403;verification=challenge;body={code:'source_verification',verification,error:'请先完成网易云安全验证，再回来继续连接。'};}else if(smsInvalid){status=400;body={code:'sms_invalid',error:'验证码不正确或已失效，请检查后重试。'};}else{connected=true;body={connected:true,user};}}
   if(action==='status')body={connected,pending,verification,user:connected?user:null};
   if(action==='qr')body={image:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',status:'waiting'};
   if(action==='check'){
@@ -45,6 +49,37 @@ try{
     window.mount=()=>window.library=mountMusicLibrary(document.querySelector('#music'),{model:newMusicLibrary(),audio:{state:()=>({}),resetOnline(){},extendQueue(){}},onNotice(){}});
     window.mount();
   });
+  await page.getByRole('heading',{name:'手机号登录',exact:true}).waitFor();
+  assert.equal(calls.includes('sms-send'),false,'Opening the screen must not send SMS');
+  await page.getByLabel('手机号',{exact:true}).fill('123');
+  await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+  assert.match(await page.getByRole('alert').innerText(),/正确/);
+  assert.equal(calls.includes('sms-send'),false);
+  await page.getByLabel('手机号',{exact:true}).fill('13800000000');
+  await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+  await page.getByText('验证码已发送，请查看手机短信',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-music-action="sms-send"]').isDisabled(),true);
+  await page.getByLabel('短信验证码',{exact:true}).fill('123456');
+  await page.getByRole('button',{name:'登录并连接',exact:true}).click();
+  await page.getByRole('alert').filter({hasText:'验证码不正确'}).waitFor();
+  assert.equal(await page.getByLabel('短信验证码',{exact:true}).inputValue(),'');
+  assert.equal(await page.getByLabel('手机号',{exact:true}).inputValue(),'13800000000');
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'SMS screen fits '+width);
+    for(const name of ['登录并连接','使用扫码登录'])assert.ok(await page.getByRole('button',{name,exact:true}).evaluate(el=>el.getBoundingClientRect().height>=44));
+  }
+  await page.setViewportSize({width:390,height:844});
+  if(process.env.BARDEN_SMS_SCREENSHOT)await page.screenshot({path:process.env.BARDEN_SMS_SCREENSHOT,fullPage:true});
+  smsInvalid=false;
+  await page.getByLabel('短信验证码',{exact:true}).fill('654321');
+  await page.getByRole('button',{name:'登录并连接',exact:true}).click();
+  await page.getByRole('button',{name:/自己的歌单/}).waitFor();
+  assert.equal(calls.filter(c=>c==='sms-send').length,1);
+  assert.equal(await page.locator('input').count(),0,'Code fields disappear after login');
+  connected=false;
+  await page.evaluate(()=>{window.library.destroy();window.mount();});
+  await page.getByRole('button',{name:'使用扫码登录',exact:true}).click();
   await page.getByRole('button',{name:'连接网易云音乐',exact:true}).click();
   await page.getByRole('heading',{name:'暂时无法连接',exact:true}).waitFor();
   assert.equal(await page.locator('.ncm-qr').count(),0,'A restricted status endpoint must not continue asking the user to scan');
@@ -63,6 +98,7 @@ try{
   assert.equal(calls.filter(c=>c==='qr').length,1,'Profile recovery keeps the original authorization');
   connected=false;pending=false;blocked=true;phase='verification';
   await page.evaluate(()=>{window.library.destroy();window.mount();});
+  await page.getByRole('button',{name:'使用扫码登录',exact:true}).click();
   await page.getByRole('button',{name:'连接网易云音乐',exact:true}).click();
   await page.getByRole('heading',{name:'安全验证',exact:true}).waitFor();
   await page.getByRole('img',{name:'网易云安全验证二维码'}).waitFor();
@@ -92,8 +128,19 @@ try{
   await page.getByRole('button',{name:'重新连接',exact:true}).waitFor();
   verification={...challenge,url:'https://evil.invalid/steal'};
   await page.evaluate(()=>{window.library.destroy();window.mount();});
-  await page.getByRole('button',{name:'连接网易云音乐',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'手机号登录',exact:true}).waitFor();
   assert.equal(await page.locator('a[href*="evil.invalid"]').count(),0);
+  verification=null;connected=false;smsRestricted=true;blocked=false;
+  await page.evaluate(()=>{window.library.destroy();window.mount();});
+  await page.getByLabel('手机号',{exact:true}).fill('13800000000');
+  await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+  await page.getByText('验证码已发送，请查看手机短信',{exact:true}).waitFor();
+  await page.getByLabel('短信验证码',{exact:true}).fill('123456');
+  await page.getByRole('button',{name:'登录并连接',exact:true}).click();
+  await page.getByRole('heading',{name:'安全验证',exact:true}).waitFor();
+  await page.getByRole('button',{name:'已完成，继续连接',exact:true}).click();
+  await page.getByRole('button',{name:/自己的歌单/}).waitFor();
+  assert.equal(calls.filter(c=>c==='sms-send').length,2,'Verification resumes without resending');
   assert.deepEqual(errors,[]);
   console.log('PASS restricted polling pauses; profile recovery and verification survive reopening; completion is checked upstream; expired and untrusted verification links are not exposed');
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
