@@ -26,6 +26,8 @@ Barden 是一个面向手机的 3D 阅读空间原型。你可以摆放家具、
 
 **[打开 Barden](https://barden.vercel.app)** · iPhone 用 Safari 打开后，分享 → 添加到主屏幕，即可像网页 App 一样使用。它与自己的 Xcode 私人安装版独立，不会覆盖手机上的 App 或数据。
 
+当前试用站已部署，使用 Vercel Hobby、Render Free 和 Neon Free，暂定 20 个注册名额、每个账号 16 MB 云端书房容量。账号同步、在线找书与网易云入口均已接通；真实第三方内容需要用户自己的账号权限。
+
 完整网页采用 **Vercel 前端 + Render 后端 + Neon PostgreSQL 数据库**。GitHub 保存代码；账号、书房和阅读记录保存在独立数据库。在线书源与网易云通过后端连接，私人数据和第三方凭据不会进入前端发布包或 GitHub。
 
 ### 免费方案：部署自己的完整版本
@@ -52,7 +54,7 @@ Barden 是一个面向手机的 3D 阅读空间原型。你可以摆放家具、
 ### GitHub 更新如何同步上线
 
 - Vercel 项目连接自己的 GitHub 仓库，Production Branch 选择 `main`。推送代码后自动构建前端，环境变量由 Vercel 保留。
-- Render Blueprint 设置为 GitHub 检查通过后自动部署后端。更新会重启后端，但不会删除 Neon 数据库；第三方连接需要重新建立。
+- 通过 GitHub 授权连接的 Render Blueprint 设置为检查通过后自动部署后端。如果只是填写公开仓库 URL（没有 GitHub 连接），Render 不会自动部署，需要在服务页选择 **Manual Deploy → Deploy latest commit**。更新会重启后端，但不会删除 Neon 数据库；第三方连接需要重新建立。
 - Preview 环境不设置 `BARDEN_BACKEND_ORIGIN`，保持独立本机体验，不连接生产账号。需要联网预览时，使用单独测试后台与匹配的前端 origin。
 - 发布前可在本地执行下面的验证命令；iPhone 私人安装版仍需自己通过 Xcode 更新，不随 GitHub 推送自动覆盖。
 
