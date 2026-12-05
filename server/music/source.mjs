@@ -33,6 +33,12 @@ export function sourceError(error){
   if(/ENOTFOUND|EAI_AGAIN|ECONN|socket|network/i.test(detail))return new MusicError('暂时无法连接网易云，请检查网络后重试。',502,'source_network');
   return new MusicError('网易云暂时无法完成这个请求，请稍后重试。');
 }
+const stages=new Map([
+  ['/api/login/qrcode/unikey','qr'],['/api/login/qrcode/client/login','confirm'],
+  ['/api/w/nuser/account/get','profile'],['/api/user/playlist','playlists'],
+  ['/api/v6/playlist/detail','tracks'],['/api/v3/song/detail','songs'],
+  ['/api/song/enhance/player/url/v1','playback']
+]);
 export function mediaURL(value,kind='cover'){
   try{const u=new URL(value);const domains=kind==='audio'?['music.126.net']:['music.126.net','music.163.com'];
     if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port||!domains.some(d=>u.hostname===d||u.hostname.endsWith('.'+d)))return '';
@@ -41,15 +47,22 @@ export function mediaURL(value,kind='cover'){
 }
 export function songView(song){return {id:String(song.id),name:String(song.name||'未命名歌曲').slice(0,160),artist:(song.ar||song.artists||[]).map(a=>a.name).join(' / ').slice(0,240),cover:mediaURL(song.al?.picUrl||song.album?.picUrl),duration:Math.round(Number(song.dt||song.duration||0)/1000)};}
 export class NeteaseSource{
-  constructor(protocol){this.protocol=protocol;this.cookie={};this.user=null;}
+  constructor(protocol,{onFailure=()=>{}}={}){this.protocol=protocol;this.cookie={};this.user=null;this.onFailure=onFailure;}
+  failure(path,error){
+    const mapped=sourceError(error),upstream=Number(error?.body?.code??error?.code??error?.status);
+    // Only fixed operation names and numeric codes reach the log; never log
+    // upstream messages, cookies, QR keys, account IDs or request objects.
+    try{this.onFailure({stage:stages.get(path)||'unknown',code:mapped.code,upstream:Number.isFinite(upstream)?upstream:null});}catch{}
+    return mapped;
+  }
   async call(path,data={},crypto='eapi'){
     let result;
     try{result=await this.protocol.request(path,data,{crypto,cookie:{...this.cookie},timeout:15000});}
-    catch(error){throw sourceError(error);}
+    catch(error){throw this.failure(path,error);}
     for(const raw of result.cookie||[]){const pair=raw.split(';')[0],at=pair.indexOf('=');if(at>0){this.cookie[pair.slice(0,at)]=pair.slice(at+1);}}
     const body=result.body||{};
-    if([301,302].includes(Number(body.code)))throw sourceError({body});
-    if(Number(body.code)!==200&&!path.includes('/qrcode/'))throw sourceError({body});
+    const code=Number(body.code),valid=code===200||(path==='/api/login/qrcode/client/login'&&[800,801,802,803].includes(code));
+    if(!valid)throw this.failure(path,{body});
     return body;
   }
   async qr(){const result=await this.call('/api/login/qrcode/unikey',{type:3});const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}

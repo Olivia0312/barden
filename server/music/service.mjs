@@ -27,7 +27,7 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
       const cookie=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
       session=sessions.get(cookie);if(session)session.touched=now;
       const action=path.slice('/api/music/'.length);
-      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,user:session?.user||null,provider:'网易云音乐'});return;}
+      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,pending:!!session?.authorizedUntil&&session.authorizedUntil>now,user:session?.user||null,provider:'网易云音乐'});return;}
       if(req.method!=='POST'||req.headers['x-barden-request']!=='1'||!origin)throw new MusicError('请求无效，请刷新重试。',403,'csrf');
       if(!['verify','qr','check','disconnect','playlists','tracks','play'].includes(action))throw new MusicError('找不到此功能。',404,'not_found');
       if(req.headers['content-type']?.split(';')[0]!=='application/json')throw new MusicError('请求格式不正确。',400,'input');
@@ -51,12 +51,18 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
         let output;
         if(action==='check'){
           if(session.user){send({connected:true,user:session.user});return;}
-          if(!session.qr||Date.now()>session.qr.expires){send({status:'expired'});return;}
-          const code=await session.source.check(session.qr.key);
-          if(code===803){session.user=await session.source.profile();session.qr=null;output={connected:true,user:session.user};}
-          else if(code===800){session.qr=null;output={status:'expired'};}
-          else if(code===801||code===802)output={status:code===802?'confirm':'waiting'};
-          else throw new MusicError('暂时无法确认登录状态，请重试。');
+          if(session.authorizedUntil&&Date.now()>session.authorizedUntil){session.authorizedUntil=0;session.source.close();send({status:'expired'});return;}
+          if(!session.authorizedUntil){
+            if(!session.qr||Date.now()>session.qr.expires){send({status:'expired'});return;}
+            const code=await session.source.check(session.qr.key);
+            if(code===803){session.authorizedUntil=Date.now()+5*60*1000;session.qr=null;}
+            else if(code===800){session.qr=null;output={status:'expired'};}
+            else if(code===801||code===802)output={status:code===802?'confirm':'waiting'};
+            else throw new MusicError('暂时无法确认登录状态，请重试。');
+          }
+          // A confirmed QR is single-use. Retrying profile loading must retain
+          // its cookies and must not poll that consumed QR again.
+          if(session.authorizedUntil){session.user=await session.source.profile();session.authorizedUntil=0;output={connected:true,user:session.user};}
         }else{
           if(!session.user)throw new MusicError('请先连接网易云账号。',401,'login_required');
           const offset=Number(data.offset||0),id=String(data.id||'');
@@ -68,7 +74,7 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
         }
         if(!session.active)throw new MusicError('连接已断开。',401,'login_required');send(output);
       }finally{session.busy=false;}
-    }catch(error){if(error.status===401&&session){session.user=null;session.source.close();}send({error:error instanceof MusicError?error.message:'音乐连接暂时不可用，请稍后重试。',code:error.code||'internal'},error.status||502);}
+    }catch(error){if(error.status===401&&session){session.user=null;session.authorizedUntil=0;session.source.close();}send({error:error instanceof MusicError?error.message:'音乐连接暂时不可用，请稍后重试。',code:error.code||'internal',pending:!!session?.authorizedUntil&&session.authorizedUntil>Date.now()},error.status||502);}
   });
   server.requestTimeout=25000;server.headersTimeout=10000;
   server.on('close',()=>{for(const s of sessions.values()){s.active=false;s.source.close();}sessions.clear();});
@@ -78,7 +84,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   // Upstream logs may contain request objects. Keep this private service silent.
   console.log=console.warn=console.error=console.debug=()=>{};
   const protocol=await loadProtocol();
-  const server=createMusicServer({factory:()=>new NeteaseSource(protocol)});
+  const server=createMusicServer({factory:()=>new NeteaseSource(protocol,{onFailure:event=>process.stderr.write(JSON.stringify({service:'netease',...event})+'\n')})});
   server.listen(Number(process.env.BARDEN_MUSIC_PORT)||4174,'127.0.0.1',()=>process.stdout.write('Barden music service ready\n'));
   for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));
 }

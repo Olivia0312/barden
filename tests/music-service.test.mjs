@@ -57,3 +57,31 @@ test('upstream failures are classified without reflecting private request detail
   const error=sourceError({body:{code:502,msg:'ECONNRESET https://private.invalid/?token=secret'}});
   assert.equal(error.code,'source_network');assert.ok(!error.message.includes('secret'));
 });
+test('confirmed QR survives a profile failure and retries without consuming the QR twice',async()=>{
+  let confirmations=0,profiles=0;
+  const server=createMusicServer({factory:()=>({
+    qr:async()=>({key:'private-one-use-key',image:'fixture'}),
+    check:async()=>{confirmations++;return 803;},
+    profile:async()=>{if(++profiles===1)throw new MusicError('暂时受限',429,'source_restricted');return {id:'7',name:'读者'};},close(){}
+  })});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/api/music/';
+  let cookie='';
+  const request=async(action,method='POST')=>{const response=await fetch(base+action,{method,headers:{Origin:'http://localhost:4173','X-Barden-Request':'1','Content-Type':'application/json',Cookie:cookie},...(method==='POST'?{body:'{}'}:{})});cookie=response.headers.get('set-cookie')?.split(';')[0]||cookie;return {status:response.status,body:await response.json()};};
+  try{
+    await request('qr');const failure=await request('check');
+    assert.equal(failure.status,429);assert.equal(failure.body.pending,true);
+    assert.equal((await request('status','GET')).body.pending,true);
+    assert.equal((await(await fetch(base+'status')).json()).pending,false);
+    const success=await request('check');assert.equal(success.body.connected,true);
+    assert.equal(confirmations,1);assert.equal(profiles,2);
+    assert.equal((await request('status','GET')).body.pending,false);
+  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+test('QR errors retain their classification and diagnostics contain no credentials',async()=>{
+  const events=[],secret='private-cookie-and-key';let reject=false;
+  const source=new NeteaseSource({request:async()=>{const result={body:{code:-460,message:secret},cookie:['MUSIC_U='+secret]};if(reject)throw result;return result;}},{onFailure:event=>events.push(event)});
+  await assert.rejects(source.check(secret),e=>e.code==='source_restricted');
+  reject=true;await assert.rejects(source.profile(),e=>e.code==='source_restricted');
+  assert.deepEqual(events,[{stage:'confirm',code:'source_restricted',upstream:-460},{stage:'profile',code:'source_restricted',upstream:-460}]);
+  assert.ok(!JSON.stringify(events).includes(secret));
+});

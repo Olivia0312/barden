@@ -37,6 +37,7 @@ jobs:
           BARDEN_TEST_DATABASE_URL: postgresql://barden_test:isolated-ci-password@127.0.0.1:5432/barden_test?sslmode=disable
       - run: npm run build:native
       - run: npx playwright install --with-deps chromium
+      - run: node tests/music-login-browser.mjs
       - run: npm run test:smoke
       - run: npm run build:web
       - run: npm run test:web
