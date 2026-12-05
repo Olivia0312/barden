@@ -8,10 +8,20 @@ export async function diagnoseMusic(protocol,variant,{emit=()=>{},wait=ms=>new P
   if(!['baseline','coherent'].includes(variant))throw new Error('Unknown diagnostic case');
   const identity={os:'pc',osver:'Microsoft-Windows-10-Professional-build-19045-64bit',appver:'3.1.29.205117',channel:'netease',deviceId:randomBytes(26).toString('hex').toUpperCase()};
   const ua='Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.29.205117';
-  const wrapped={...protocol,request:(path,data,options)=>{
+  const wrapped={...protocol,request:async(path,data,options)=>{
     // Keep the actual network exit unchanged: no proxy or claimed IP headers.
     if(variant==='coherent')options={...options,cookie:{...options.cookie,...identity},ua:options.crypto==='eapi'?ua:options.ua};
-    return protocol.request(path,data,options);
+    try{return await protocol.request(path,data,options);}
+    catch(error){
+      const detail=error?.body?.data;
+      if(Number(error?.body?.code)===-462&&detail){
+        let u;try{u=new URL(detail.verifyUrl);}catch{}
+        // Report the public verification route's shape, never its query values.
+        const trusted=u?.protocol==='https:'&&['music.163.com','st.music.163.com'].includes(u.hostname);
+        emit({variant,stage:'verification_shape',trustedHost:trusted?u.hostname:'unknown',path:trusted&&/^\/[a-zA-Z/_.-]{1,100}$/.test(u.pathname)?u.pathname:'unknown',queryFields:trusted?['verifyId','verifyType','verifyToken','params','token','captchaId'].filter(k=>u.searchParams.has(k)):[],hasToken:typeof detail.verifyToken==='string'&&!!detail.verifyToken,hasEvent:!!detail.params?.event_id,hasSignature:!!detail.params?.sign});
+      }
+      throw error;
+    }
   }};
   const source=new NeteaseSource(wrapped,{onFailure:event=>emit({variant,...event})});
   try{

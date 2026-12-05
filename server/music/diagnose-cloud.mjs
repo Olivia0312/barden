@@ -10,7 +10,7 @@ if(run){
   try{writeFileSync(join(tmpdir(),'barden-music-probe-completed'),'1',{flag:'wx',mode:0o600});}catch{run=false;}
 }
 if(run){
-  for(const variant of ['baseline','coherent'])await new Promise(resolve=>{
+  for(const variant of ['baseline'])await new Promise(resolve=>{
     const child=spawn(process.execPath,['server/music/diagnose.mjs',variant],{stdio:'inherit'});
     const timer=setTimeout(()=>child.kill('SIGKILL'),50000);
     child.on('error',()=>{clearTimeout(timer);resolve();});
