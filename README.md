@@ -10,16 +10,87 @@ Barden 是一个面向手机的 3D 阅读空间原型。你可以摆放家具、
 
 ![Barden 书房](assets/room-home.png)
 
-当前版本：**0.34.0 · 实验性开源版本**。仓库提供网页应用、可选账号服务和 iOS 工程，不提供已签名的通用 iPhone 安装包。
+当前版本：**0.36.0 · 实验性开源版本**。仓库提供网页应用、可选账号服务和 iOS 工程，不提供已签名的通用 iPhone 安装包。
 
 ## 可以做什么
 
 - **布置书房**：拖动家具、调整视角并锁定，切换灯光、窗外景色和个人场景，陪伴小猫走动与休息。
 - **设计书架**：切换书脊与封面展示，移动书本和摆件，为相框换上自己的照片。
-- **阅读与记录**：导入 TXT / 未加密 EPUB，目录、阅读进度、主题、笔记、随想、阅读时长和日历。
+- **阅读与记录**：登录自己的 Z-Library 账号连接书源，或导入 TXT / 未加密 EPUB；支持目录、阅读进度、主题、笔记、随想、阅读时长和日历。
 - **听音乐**：环境音，以及可选的网易云音乐个人账号连接；支持顺序、随机和单曲循环。
-- **小屋电视**：保存 B 站视频链接，使用平台允许的嵌入播放器；暂未实现 B 站账号授权或会员片库同步。
 - **保存书房**：本机存储、手动备份与恢复；也可以运行自己的账号服务，在不同设备登录同一个账号。
+
+影视功能暂时撤下，观影入口和电视新增选项已移除。已有片单仍随书房保存、同步和备份；已摆放的电视保留为可移动、可收纳的普通装饰。
+
+## 网页试用与部署
+
+**[打开 Barden](https://barden.vercel.app)** · iPhone 用 Safari 打开后，分享 → 添加到主屏幕，即可像网页 App 一样使用。它与自己的 Xcode 私人安装版独立，不会覆盖手机上的 App 或数据。
+
+完整网页采用 **Vercel 前端 + Render 后端 + Neon PostgreSQL 数据库**。GitHub 保存代码；账号、书房和阅读记录保存在独立数据库。在线书源与网易云通过后端连接，私人数据和第三方凭据不会进入前端发布包或 GitHub。
+
+### 免费方案：部署自己的完整版本
+
+1. Fork 仓库，在 Vercel 导入，使用 Hobby 套餐。仓库的 `vercel.json` 已配置构建，无需设置 Output Directory。首次可以先不填环境变量，记下最终网址，例如 `https://your-barden.vercel.app`。
+2. 在 [Neon](https://console.neon.tech) 的 Free 套餐中新建 PostgreSQL 项目，建议与后端同区域（模板为新加坡）。复制启用 TLS 的 **pooled connection string**，只保存到后端的秘密环境变量中。
+3. 在 [Render](https://dashboard.render.com) 新建 Blueprint，选择自己的仓库，使用 `render.yaml`。模板指定 **Free** 单实例 Docker 服务，不创建收费磁盘或 30 天后到期的免费数据库。填写：
+
+   | 后端变量 | 内容 |
+   | --- | --- |
+   | `BARDEN_PUBLIC_ORIGIN` | 最终 Vercel HTTPS 网址，不带路径 |
+   | `BARDEN_DATABASE_URL` | Neon PostgreSQL 连接串，保密 |
+   | `BARDEN_MAX_USERS` | 默认 `20`，本轮试用注册名额 |
+   | `BARDEN_MAX_STUDY_MB` | 默认 `16`，单个账号书房快照上限 |
+
+   Render 的后台域名会自动读取 `RENDER_EXTERNAL_HOSTNAME`。若部署在其他容器平台，需要另设 `BARDEN_BACKEND_HOSTS` 为精确后台域名。云端启动时缺少数据库会报错，**不会退回临时 SQLite 而丢失数据**。只公开账号 API 的端口，音乐进程仅监听容器内部 4174。
+4. 后端部署成功后，在 Vercel 的 **Production** 环境设置 `BARDEN_BACKEND_ORIGIN=https://你的服务.onrender.com`，然后重新部署。浏览器统一请求 `/api/*`，由 Vercel 转发，登录 cookie、书籍格式与下载响应均保留，API 不进入 CDN 或离线缓存。数据库密码不应放在 Vercel 的前端变量中。
+5. 用测试账号完成注册、退出、重新登录、导入与跨设备同步，再连接自己的书源或网易云账号。第三方真实播放和下载还受账号权限、平台与部署网络影响。
+
+[Render Free](https://render.com/docs/free) 在闲置约 15 分钟后休眠，首次请求通常需要约一分钟唤醒；第三方书源和网易云连接保存在进程内存里，休眠或更新后可能需要重新连接。账号、书房与登录会话存于 Neon，不随 Render 重启消失。遇到首次连接超时，可稍等再试，不需要重新注册。
+
+免费额度适合小范围试用。模板先限制 20 个账号、每人 16 MB，以约束书房与恢复点的容量；这不是云平台的费用上限。免费额度与规则以 [Vercel](https://vercel.com/pricing)、[Render](https://render.com/pricing)、[Neon](https://neon.com/pricing) 当时页面为准，不要在未经确认时升级套餐或添加自动付费。Render 在没有支付方式且额度用完时会暂停服务；外部 API 流量过大也可能受限。
+
+### GitHub 更新如何同步上线
+
+- Vercel 项目连接自己的 GitHub 仓库，Production Branch 选择 `main`。推送代码后自动构建前端，环境变量由 Vercel 保留。
+- Render Blueprint 设置为 GitHub 检查通过后自动部署后端。更新会重启后端，但不会删除 Neon 数据库；第三方连接需要重新建立。
+- Preview 环境不设置 `BARDEN_BACKEND_ORIGIN`，保持独立本机体验，不连接生产账号。需要联网预览时，使用单独测试后台与匹配的前端 origin。
+- 发布前可在本地执行下面的验证命令；iPhone 私人安装版仍需自己通过 Xcode 更新，不随 GitHub 推送自动覆盖。
+
+### 只部署前端
+
+不设置 `BARDEN_BACKEND_ORIGIN` 时，部署的是本机书房：装修、相框、TXT/EPUB 导入、阅读、笔记、环境音和备份可使用；账号同步、在线找书与网易云入口隐藏。数据在当前浏览器 IndexedDB 中，清除网站数据、换设备或系统回收存储都可能影响记录，请定期导出书房备份。
+
+```sh
+npm ci
+npm run build:web
+npm run preview:web
+# http://localhost:4182
+```
+
+### 本地预览完整网页
+
+先按下文安装依赖并 `npm start` 启动后台，再在另一终端执行：
+
+```sh
+npm run preview:web -- --backend http://127.0.0.1:4180
+# http://localhost:4182
+```
+
+联网预览单独输出到 `.web-preview/`，不会把本机后台地址写入 Vercel 发布包。若此前用过离线预览，保存并关闭该网址的所有页面后重新打开。登录不会自动上传本机内容，需要时可在账号页选择「从本机书房导入」。
+
+### 自带服务器或其他容器平台
+
+`Dockerfile` 只打包后端依赖与服务，不包含私人数据库、`.env`、iOS 签名或前端素材。设置上述变量以及 `BARDEN_BACKEND_HOSTS`，将 `PORT`（默认 10000）接在平台的 HTTPS 反向代理后；`/api/health` 为无私人信息的进程健康检查。不要同时启动多个实例，书源与音乐会话目前仍在内存中。
+
+本地自建仍可直接 `npm start` 使用 SQLite；通过 `BARDEN_DATABASE_PATH` 指向持久磁盘。也可设置 `BARDEN_DATABASE_URL` 改用 PostgreSQL，并先安装 `server/requirements-cloud.txt`。数据库不会自动迁移已有手机或本机书房；用产品内导出/导入功能转移内容。
+
+### 缓存与更新
+
+- 首次联网完整缓存应用脚本后，本机书房可离线重新打开，已导入本机的书可继续读。装饰缩略图等公共素材按访问缓存；未缓存的素材、音乐、账号同步和在线找书仍需网络。
+- Service Worker 只缓存发布包里的公共文件，不缓存登录接口、账号书房、图书下载、私人照片或第三方音视频。
+- 新版本完整准备后等待所有旧页面关闭，不强制刷新阅读器或未保存的装修。个人页可检查更新；保存并关闭所有 Barden 页面/桌面窗口，再打开使用新版。
+- Service Worker 不在开发服务或 iPhone 原生安装版注册。缓存清理只删除 Barden 自己的旧网页缓存，不删除 IndexedDB、本机备份或其他站点数据。
+- 浏览器与系统可能回收缓存；本次不承诺完整账号离线同步、后台连续播放或推送通知。
 
 ## 先在电脑上运行
 
@@ -85,7 +156,8 @@ iOS 本机版的数据保存在自己的设备上。联网书源和音乐使用�
 | 使用方式 | 保存位置 | 跨设备 |
 | --- | --- | --- |
 | 本机书房 | 浏览器 / App 的 IndexedDB | 手动导出、导入备份 |
-| 自建账号服务 | `server/.data/accounts.sqlite3` | 登录同一个自建服务的账号 |
+| 本地账号服务 | `server/.data/accounts.sqlite3`，或自己的 PostgreSQL | 登录同一个服务的账号 |
+| 云端账号服务 | Neon PostgreSQL（账号、书房、会话） | 登录同一个云端账号 |
 | 第三方连接 | 网页服务会话或本机原生存储 | 可能需要分别登录 |
 
 本机模式与账号模式的数据分开。登录不会自动把本机藏书上传；需要时在账号页面选择「从本机书房导入」。备份文件可能包含图书、笔记和照片，请自己妥善保存。
@@ -96,13 +168,13 @@ GitHub 负责分发源码。**GitHub Pages 不能运行本项目的 Python / Nod
 
 最小的单机部署沿用 `npm start`，在它前面配置 HTTPS 反向代理。复制 `.env.example` 为 `.env`，将 `BARDEN_PUBLIC_ORIGIN` 设置为实际的 HTTPS 站点 origin。反向代理需要保留 Host，转发到本机 `127.0.0.1:4180`；不要把 4174 音乐端口直接暴露到公网。
 
-当前账号服务支持用户数据隔离、登录、同步和冲突检测，**尚无邮箱验证、密码找回、后台管理和完整的公网运营设施**。适合个人自建和小范围技术试用，不应直接作为面向陌生用户的公共服务。同步书房大小目前上限为 64 MB。
+当前账号服务支持用户数据隔离、登录、同步和冲突检测，**尚无邮箱验证、密码找回、后台管理和完整的公网运营设施**。当前以限制名额的小范围试用为主；扩大公开运营前仍需完善这些能力。SQLite 本地账号服务默认 64 MB，云端模板默认每个书房 16 MB。
 
 备份数据库时先停止服务，复制整个 `server/.data/`，或使用 SQLite 在线备份机制。数据库、`.env`、照片、登录会话和手机备份都不应提交到 GitHub。
 
 ## 开发与验证
 
-技术栈：原生 JavaScript / CSS、Three.js、Capacitor + Swift、Python / SQLite，以及独立的 Node 音乐适配服务。
+技术栈：原生 JavaScript / CSS、Three.js、Capacitor + Swift、Python / SQLite 或 PostgreSQL，以及独立的 Node 音乐适配服务。
 
 ```sh
 npm run check          # JavaScript 语法检查
@@ -111,7 +183,10 @@ npm test              # Node 单元测试
 npm run test:python   # 后端、书源和账号测试，使用隔离的测试数据
 npm run build:native  # 生成 dist-native/，不进行签名安装
 npx playwright install chromium
-npm run test:smoke    # 开书动效、书架封面与摆件的独立浏览器回归
+npm run test:smoke     # 开书动效、书架封面与摆件的独立浏览器回归
+npm run build:web
+npm run test:web       # 网页部署、离线阅读、更新与账号代理回归
+# CI 还使用独立 PostgreSQL 17 验证持久化、隔离和并发保存
 ```
 
 浏览器测试默认使用 Playwright Chromium，也可通过环境变量 `BARDEN_CHROME_PATH` 指向自己的 Chrome 可执行文件。`tests/` 中其余浏览器脚本包含不同历史迭代的交互回归，部分依赖端口 4173 的预览服务或旧版界面，不属于默认 CI；运行前阅读对应脚本。

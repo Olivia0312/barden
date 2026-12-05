@@ -1,16 +1,19 @@
+import {localWeb,webDeployment} from './deployment.js';
 import {isNativeApp} from './platform.js';
 import {nativeAccountRequest} from './native-sources.js';
 export const account={enabled:false,user:null,error:'',server:'',local:false};
 export async function accountRequest(path,data,{identity=account.user?.id||''}={}){
   if(isNativeApp)return nativeAccountRequest(path,data,identity);
+  if(localWeb){const error=Error('此站点使用本机书房，暂未连接账号服务。');error.code='service-unavailable';throw error;}
   let response;
   try{response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Barden-Request':'1','X-Barden-Account':identity,...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(30000)});}catch{const error=Error('暂时连不上账号服务，本次更改尚未同步。');error.code='network';throw error;}
-  let result;try{result=await response.json();}catch{throw Error('账号服务返回的内容无效，请重试。');}
+  let result;try{result=await response.json();}catch{const error=Error('账号服务返回的内容无效，请重试。');error.status=response.status;throw error;}
   if(!response.ok){const error=Error(result.error||'暂时无法完成请求。');error.code=result.code;error.status=response.status;throw error;}return result;
 }
 export async function initializeAccount(){
+  if(localWeb){Object.assign(account,{enabled:false,user:null,error:'',server:'',local:true});globalThis.bardenAccountId='';globalThis.bardenAccountService=false;return account;}
   try{const result=await accountRequest('auth/session');Object.assign(account,{enabled:result.enabled===true,user:result.user||null,server:result.server||'',error:''});}
-  catch(error){if(error.status===404){account.enabled=false;}else{account.enabled=true;account.error=error.message;}}
+  catch(error){if(error.status===404&&!webDeployment){account.enabled=false;}else{account.enabled=true;account.error=error.message;}}
   account.local=localStorage.getItem('barden-local-mode')==='yes';
   globalThis.bardenAccountId=account.local?'':account.user?.id||'';
   globalThis.bardenAccountService=account.enabled;

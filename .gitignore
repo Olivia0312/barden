@@ -39,3 +39,9 @@ qa*/
 coverage/
 playwright-report/
 test-results/
+
+# Web deployment output and local Vercel account binding
+.vercel/
+.web-preview/
+.vercel
+.env*

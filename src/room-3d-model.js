@@ -37,7 +37,7 @@ export const FURNITURE_3D = [
   {id:'vase',x:2.82,y:1.33,z:-1.76,w:.28,d:.28,h:.72,parent:'desk',accessory:true}
 ].map(def=>({...def,name:ORIGINAL_DETAILS[def.id][0],category:ORIGINAL_DETAILS[def.id][1],caption:'书房原有家具',thumbnail:`assets/room-furniture/${def.id}.png`})).concat(NORDIC_CATALOG.map(def=>({...def,...(['cube-shelf','ladder-shelf','wall-shelf','magazine-rack'].includes(def.id)?{action:'shelf'}:{})})));
 FURNITURE_3D.push(...PERSONAL_FURNITURE);
-export const FURNITURE_CATEGORIES=['全部','已收纳','桌椅','收纳','灯具','墙面','植物','织物','摆件','音乐','影音'];
+export const FURNITURE_CATEGORIES=['全部','已收纳','桌椅','收纳','灯具','墙面','植物','织物','摆件','音乐'];
 export const FURNITURE_BY_ID=Object.fromEntries(FURNITURE_3D.map(item=>[item.id,item]));
 export const ROOM_BOOK_PREFIX='room-book:';
 export function furniture3D(id){

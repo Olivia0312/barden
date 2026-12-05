@@ -8,7 +8,6 @@ import json
 import os
 import re
 import secrets
-import sqlite3
 import threading
 import time
 from contextlib import contextmanager
@@ -18,6 +17,7 @@ from urllib.parse import urlsplit
 import requests
 from app import Server, Handler
 from book_source import SourceError
+from database import Database
 
 MAX_STUDY = 64 * 1024 * 1024
 COOKIE = 'barden_session'
@@ -25,31 +25,17 @@ TTL = 7 * 86400
 
 
 class Accounts:
-    def __init__(self, filename):
+    def __init__(self, filename, database_url='', max_users=0, max_study=MAX_STUDY):
         self.filename = str(filename)
-        Path(filename).parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with self.db() as db:
-            db.executescript('''
-              PRAGMA journal_mode=WAL;
-              CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password TEXT NOT NULL, created INTEGER NOT NULL);
-              CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
-              CREATE TABLE IF NOT EXISTS studies(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, revision INTEGER NOT NULL DEFAULT 0, data TEXT, previous TEXT, previous_at TEXT, updated INTEGER);
-              CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
-            ''')
-        os.chmod(filename, 0o600)
+        self.storage = Database(filename, database_url)
+        self.max_users, self.max_study = max_users, max_study
         self.lock = threading.Lock()
         self.attempts = {}
 
     @contextmanager
     def db(self):
-        connection = sqlite3.connect(self.filename, timeout=15)
-        connection.row_factory = sqlite3.Row
-        connection.execute('PRAGMA foreign_keys=ON')
-        try:
-            with connection:
-                yield connection
-        finally:
-            connection.close()
+        with self.storage.connect() as connection:
+            yield connection
 
     @staticmethod
     def digest(password, salt):
@@ -59,12 +45,12 @@ class Accounts:
     def token_hash(token):
         return hashlib.sha256(token.encode()).hexdigest()
 
-    def rate_limit(self, address):
+    def rate_limit(self, address, limit=20):
         now = time.monotonic()
         with self.lock:
             self.attempts = {k: [t for t in v if now-t < 600] for k, v in self.attempts.items() if v and now-v[-1] < 600}
             attempts = self.attempts.setdefault(address, [])
-            if len(attempts) >= 20:
+            if len(attempts) >= limit:
                 raise SourceError('登录尝试过于频繁，请十分钟后重试。', 429, 'rate_limit')
             attempts.append(now)
 
@@ -80,9 +66,14 @@ class Accounts:
             encoded = self.digest(password, salt)
             try:
                 with self.db() as db:
+                    self.storage.lock_write(db)
+                    if self.storage.postgres:
+                        db.execute('LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE')
+                    if self.max_users and db.execute('SELECT COUNT(*) AS count FROM users').fetchone()['count'] >= self.max_users:
+                        raise SourceError('本轮试用名额已满，已有账号仍可登录。', 503, 'registration-full')
                     db.execute('INSERT INTO users VALUES(?,?,?,?,?)', (uid, email, salt, encoded, int(time.time())))
                     db.execute('INSERT INTO studies(user_id,revision) VALUES(?,0)', (uid,))
-            except sqlite3.IntegrityError:
+            except self.storage.integrity_errors:
                 raise SourceError('此邮箱已注册，请使用密码登录。', 409, 'exists') from None
         else:
             with self.db() as db:
@@ -120,8 +111,8 @@ class Accounts:
         if type(revision) is not int or revision < 0 or not isinstance(data, dict) or data.get('version') != 9 or not all(isinstance(data.get(k), list) for k in ['books','notes','highlights']) or not isinstance(data.get('settings'), dict):
             raise SourceError('书房数据不完整，未保存。', 400, 'input')
         with self.db() as db:
-            db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT revision,data FROM studies WHERE user_id=?', (uid,)).fetchone()
+            self.storage.lock_write(db)
+            row = db.execute('SELECT revision,data FROM studies WHERE user_id=?'+self.storage.row_lock, (uid,)).fetchone()
             if row['revision'] != revision:
                 raise SourceError('书房已在另一台设备更新，请重新打开后继续。', 409, 'storage-conflict')
             if any(book.get('_contentUnchanged') for book in data['books'] if isinstance(book,dict)):
@@ -139,7 +130,7 @@ class Accounts:
                     raise SourceError('图书数据不完整，未保存。',400,'input')
                 ids.add(book['id'])
             text = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
-            if len(text.encode()) > MAX_STUDY: raise SourceError('这份书房超过 64 MB，暂时无法同步。',413,'too_large')
+            if len(text.encode()) > self.max_study: raise SourceError(f'这份书房超过 {self.max_study//1024//1024} MB，暂时无法同步。',413,'too_large')
             if restore:
                 db.execute('UPDATE studies SET previous=data,previous_at=? WHERE user_id=?', (time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), uid))
             db.execute('UPDATE studies SET data=?,revision=revision+1,updated=? WHERE user_id=?', (text, int(time.time()), uid))
@@ -147,16 +138,54 @@ class Accounts:
 
 
 class AccountServer(Server):
-    def __init__(self, address, database, public_origin='', **kwargs):
-        self.accounts = Accounts(database)
+    def __init__(self, address, database, public_origin='', database_url='', api_only=False, max_users=0, max_study=MAX_STUDY, **kwargs):
+        self.accounts = Accounts(database, database_url, max_users, max_study)
         self.public_origin = public_origin.rstrip('/')
+        self.api_only = api_only
         self.music_sessions = {}
+        self.request_slots = threading.BoundedSemaphore(12)
         super().__init__(address, **kwargs)
         from functools import partial
         self.RequestHandlerClass = partial(AccountHandler, directory=str(Path(__file__).resolve().parents[1]))
 
+    def get_request(self):
+        request, address = super().get_request()
+        request.settimeout(15)
+        return request, address
+
+    def process_request(self, request, address):
+        if not self.request_slots.acquire(False):
+            try:
+                request.sendall(b'HTTP/1.0 503 Service Unavailable\r\nRetry-After: 5\r\nCache-Control: no-store\r\nContent-Length: 0\r\n\r\n')
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except Exception:
+            self.request_slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self.request_slots.release()
+
 
 class AccountHandler(Handler):
+    def serve_static(self, head):
+        if self.server.api_only:
+            self.send_error(404)
+        else:
+            super().serve_static(head)
+
+    def can_connect_source(self):
+        return self.server.public_origin.startswith('https://') or super().can_connect_source()
+
+    def source_rate_key(self):
+        return getattr(self, 'owner', None) or super().source_rate_key()
+
     def guard(self, mutation=False):
         host = self.headers.get('Host', '')
         origin = self.headers.get('Origin')
@@ -190,7 +219,7 @@ class AccountHandler(Handler):
     def account_body(self, large=False):
         try:
             length = int(self.headers.get('Content-Length','0'))
-            if not 1 <= length <= (MAX_STUDY+65536 if large else 8192) or self.headers.get('Content-Type','').split(';')[0] != 'application/json':
+            if not 1 <= length <= (self.server.accounts.max_study+65536 if large else 8192) or self.headers.get('Content-Type','').split(';')[0] != 'application/json':
                 raise ValueError()
             self.connection.settimeout(30)
             value = json.loads(self.rfile.read(length), parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
@@ -213,13 +242,20 @@ class AccountHandler(Handler):
         try:
             self.guard(mutation)
             path = urlsplit(self.path).path
+            if path == '/api/health' and not mutation:
+                # Liveness only: frequent platform probes must not keep a sleeping database awake.
+                self.json({'ok': True}); return
             if path == '/api/auth/session' and not mutation:
                 self.json({'enabled': True, 'user': self.identity(False)}); return
             if path in ['/api/auth/register','/api/auth/login'] and mutation:
                 if not self.server.public_origin.startswith('https://') and not ipaddress.ip_address(self.client_address[0]).is_loopback:
                     raise SourceError('登录需要 HTTPS 连接。', 403, 'https-required')
-                self.server.accounts.rate_limit(self.client_address[0])
-                user, token = self.server.accounts.authenticate(self.account_body(), path.endswith('/register'))
+                fields = self.account_body()
+                # Cloud reverse proxies share an IP; one person's mistakes must not lock out everyone.
+                email = str(fields.get('email', ''))[:254].strip().casefold()
+                self.server.accounts.rate_limit('account:'+hashlib.sha256(email.encode()).hexdigest())
+                self.server.accounts.rate_limit('network:'+self.client_address[0], 200)
+                user, token = self.server.accounts.authenticate(fields, path.endswith('/register'))
                 self.account_json({'user':user, **({'token':token} if self.headers.get('X-Barden-Native')=='1' else {})}, token); return
             user = self.identity(); self.owner = user['id']
             if path == '/api/auth/logout' and mutation:
@@ -264,8 +300,16 @@ class AccountHandler(Handler):
 
 
 if __name__ == '__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=4180);parser.add_argument('--host',default='127.0.0.1');parser.add_argument('--database',default=str(Path(__file__).parent/'.data/accounts.sqlite3'));parser.add_argument('--public-origin',default=os.environ.get('BARDEN_PUBLIC_ORIGIN',''));args=parser.parse_args()
-    server=AccountServer((args.host,args.port),args.database,args.public_origin)
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=4180);parser.add_argument('--host',default='127.0.0.1');parser.add_argument('--database',default=os.environ.get('BARDEN_DATABASE_PATH',str(Path(__file__).parent/'.data/accounts.sqlite3')));parser.add_argument('--public-origin',default=os.environ.get('BARDEN_PUBLIC_ORIGIN',''));args=parser.parse_args()
+    # Exact backend hostnames are explicit; never trust forwarded Host/Origin headers.
+    backend_hosts=[host.strip().lower() for host in os.environ.get('BARDEN_BACKEND_HOSTS','').split(',') if host.strip()]
+    if any(not re.fullmatch(r'[a-z0-9.-]+',host) for host in backend_hosts):
+        parser.error('BARDEN_BACKEND_HOSTS must contain hostnames without ports or paths')
+    server=AccountServer((args.host,args.port),args.database,args.public_origin,
+        database_url=os.environ.get('BARDEN_DATABASE_URL',''),
+        api_only=os.environ.get('BARDEN_API_ONLY')=='1',allowed_hosts=backend_hosts,
+        max_users=int(os.environ.get('BARDEN_MAX_USERS','0')),
+        max_study=int(os.environ.get('BARDEN_MAX_STUDY_MB','64'))*1024*1024)
     print(f'Barden accounts ready on port {args.port}',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass

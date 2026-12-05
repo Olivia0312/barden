@@ -1,8 +1,10 @@
+import {localWeb} from './deployment.js';
 import {account,accountRequest} from './account-client.js';
 import {isNativeApp} from './platform.js';
 import {makeStudyBackup,parseStudyBackup} from './study-backup.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function accountMarkup(){
+  if(localWeb)return '<div class="account-content" data-account><div class="account-mark">B</div><h2>本机书房</h2><p class="account-intro">图书、笔记和布置保存在当前浏览器中。</p><button data-action="go" data-target="backup">备份书房</button><p role="status" class="account-status"></p></div>';
   if(account.user&&!account.local)return `<div class="account-content" data-account><div class="account-mark">B</div><h2>你的专属书房</h2><p class="account-email">${esc(account.user.email)}</p><div class="account-info">图书、笔记和布置保存在此账号中。<br>在其他设备登录后，可继续使用。</div><button data-account-refresh>同步最新书房</button><button data-account-import>从本机书房导入</button><div data-account-preview></div><button data-account-logout>退出账号</button><p role="status" class="account-status"></p></div>`;
   return `<div class="account-content" data-account><div class="account-mark">B</div><h2>把书房带在身边</h2><p class="account-intro">登录后，在不同设备继续阅读。</p><form data-account-form>
   ${isNativeApp?`<label>账号服务地址<input name="server" type="url" value="${esc(account.server)}" placeholder="https://你的服务地址" required autocapitalize="none" autocomplete="url"></label>`:''}
@@ -15,7 +17,7 @@ export function mountAccount(root,{loadLocal,onImport,beforeLogout}){
   const message=text=>{if(!disposed)status.textContent=text;};
   const setBusy=value=>{busy=value;if(!disposed)root.querySelectorAll('button,input').forEach(n=>n.disabled=value);};
   async function run(job){if(busy)return;setBusy(true);message('');try{await job();}catch(error){message(error.message||'暂时无法完成，请稍后重试。');}finally{setBusy(false);}}
-  const reload=()=>{localStorage.setItem('barden-auth-event',String(Date.now())+Math.random());location.replace(location.pathname+'?v=0.29.0');};
+  const reload=()=>{localStorage.setItem('barden-auth-event',String(Date.now())+Math.random());location.replace(location.pathname);};
   async function submit(event){event.preventDefault();const form=new FormData(event.currentTarget);await run(async()=>{
     if(isNativeApp)await accountRequest('auth/configure',{server:String(form.get('server')||'')});
     await accountRequest('auth/'+mode,{email:String(form.get('email')||''),password:String(form.get('password')||'')});

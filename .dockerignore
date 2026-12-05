@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!server/
+!server/*.py
+!server/requirements*.txt
+!server/music/
+!server/music/package*.json
+!server/music/*.mjs
+!scripts/
+!scripts/start-cloud.mjs

@@ -62,6 +62,17 @@ class AccountTests(unittest.TestCase):
         self.assertIsNone(b.get(self.base+'/api/study/previous').json()['previous'])
         result=a.post(self.base+'/api/study/restore',json={'revision':1,'state':state('stale')});self.assertEqual(result.status_code,409)
         self.assertEqual(a.get(self.base+'/api/study').json()['state']['books'][0]['title'],'restored')
+    def test_frontend_origin_through_explicit_backend_host(self):
+        self.server.public_origin='https://barden.example.test'
+        self.server.hosts.add('api.example.test')
+        headers={'Host':'api.example.test','Origin':self.server.public_origin}
+        response=requests.get(self.base+'/api/auth/session',headers=headers,timeout=5)
+        self.assertEqual(response.status_code,200)
+        for override in [{'Host':'unknown.example.test'},{'Origin':'https://attacker.invalid'}]:
+            response=requests.get(self.base+'/api/auth/session',headers={**headers,**override},timeout=5)
+            self.assertEqual(response.status_code,403)
+        response=requests.get(self.base+'/api/auth/session',headers={**headers,'Host':'unknown.example.test','X-Forwarded-Host':'api.example.test'},timeout=5)
+        self.assertEqual(response.status_code,403)
     def test_password_login_validation_and_native_bearer(self):
         a=self.client('a@example.test');a.post(self.base+'/api/auth/logout',json={})
         self.assertEqual(a.post(self.base+'/api/auth/login',json={'email':'a@example.test','password':'wrong-password'}).status_code,401)
@@ -71,5 +82,35 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(b.get(self.base+'/server/.data/accounts.sqlite3').status_code,404)
         with self.server.accounts.db() as db:db.execute('UPDATE sessions SET expires=0')
         self.assertEqual(b.get(self.base+'/api/study').status_code,401)
+
+    def test_hosted_books_secure_cookies_health_and_api_only(self):
+        from unittest.mock import patch
+        a = self.client('hosted@example.test')
+        self.server.public_origin = 'https://barden.example.test'
+        self.server.hosts.add('api.example.test')
+        self.server.api_only = True
+        a.headers.update({'Host': 'api.example.test', 'Origin': self.server.public_origin,
+                          'Authorization': 'Bearer '+a.cookies.get('barden_session')})
+        # Simulate a hosting reverse proxy, not localhost.
+        with patch('app.ipaddress.ip_address') as address:
+            address.return_value.is_loopback = False
+            self.assertTrue(a.get(self.base+'/api/books/status').json()['canConnect'])
+            result = a.post(self.base+'/api/books/connect', json={'email':'fixture@example.test','password':'fixture'})
+            self.assertEqual(result.status_code, 200)
+            self.assertIn('; Secure', result.headers['Set-Cookie'])
+        self.assertEqual(a.get(self.base+'/api/health').json(), {'ok': True})
+        self.assertEqual(a.get(self.base+'/').status_code, 404)
+        self.assertEqual(a.get(self.base+'/src/app.js').status_code, 404)
+        self.assertEqual(a.post(self.base+'/api/books/connect',json={},headers={'Origin':'https://wrong.example.test'}).status_code,403)
+
+    def test_trial_limits_preserve_existing_data_and_login(self):
+        self.server.accounts.max_users = 1
+        a = self.client('first@example.test')
+        self.assertEqual(a.post(self.base+'/api/auth/register',json={'email':'second@example.test','password':PASSWORD}).status_code,503)
+        self.assertEqual(self.save(a, 'kept').status_code, 200)
+        self.server.accounts.max_study = 1
+        self.assertEqual(self.save(a, 'too large', 1).status_code, 413)
+        self.assertEqual(a.get(self.base+'/api/study').json()['state']['books'][0]['title'], 'kept')
+        self.assertEqual(a.post(self.base+'/api/auth/login',json={'email':'first@example.test','password':PASSWORD}).status_code,200)
 
 if __name__=='__main__':unittest.main()

@@ -1,3 +1,4 @@
+import {localWeb} from './deployment.js';
 import {prepareBookFile,MAX_BOOK_BYTES,existingSourceBook} from './book-import.js';
 import {isNativeApp} from './platform.js';
 import {bookFetch} from './native-sources.js';
@@ -6,6 +7,7 @@ export const newBookSearch=()=>({query:'',format:'',language:'',books:[],page:1,
 export function bookSearchMarkup(){return '<div class="book-search" data-book-search></div>';}
 
 export function mountBookSearch(root,{model,getBooks,onImport,onRead,onShelf,onStageChange,onCover}){
+  if(localWeb){root.innerHTML='<div class="book-search-empty"><p>此站点暂未连接在线书源，请在书架导入自己的图书。</p></div>';return {destroy(){}};}
   let disposed=false,status='checking',error='',loading=false,connecting=false,tokenMode=false;
   let task=null,controller=null,canConnect=true,committing=false,sourceHost='';
   const lifetime=new AbortController();

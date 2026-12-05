@@ -1,6 +1,8 @@
+import {localWeb} from './deployment.js';
 import {isNativeApp} from './platform.js';
 import {nativeSourceRequest} from './native-sources.js';
 export async function musicRequest(action,data,signal){
+  if(localWeb)throw Error('此站点暂未连接在线音乐，请使用环境音。');
   if(isNativeApp)return nativeSourceRequest('music',action,data??{},signal);
   if(globalThis.bardenAccountService){const {accountRequest}=await import('./account-client.js');return accountRequest('music/'+action,data);}
   if(!['localhost','127.0.0.1'].includes(location.hostname)||location.protocol!=='http:')throw Error('网易云连接目前在电脑本机预览中提供。');

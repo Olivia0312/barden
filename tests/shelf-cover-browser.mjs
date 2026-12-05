@@ -60,6 +60,12 @@ try{
    const img=n.querySelector('img'),face=n.querySelector('.spine-face').getBoundingClientRect();
    return img.naturalHeight&&Math.abs(face.width/face.height-img.naturalWidth/img.naturalHeight)<.002;
   }));
+  // ResizeObserver schedules shelf reflow on the next animation frame. Intrinsic
+  // image ratios alone can be ready while positions still reflect the old width.
+  await page.waitForFunction(()=>{
+   const boxes=[...document.querySelectorAll('[data-shelf-item]')].map(n=>({row:n.closest('[data-shelf-row]').dataset.shelfRow,box:n.getBoundingClientRect(),rail:n.parentElement.getBoundingClientRect()}));
+   return boxes.every((a,i)=>a.box.left>=a.rail.left-.1&&a.box.right<=a.rail.right+.1&&!boxes.slice(i+1).some(b=>a.row===b.row&&a.box.left<b.box.right-.1&&b.box.left<a.box.right-.1));
+  });
   const result=await page.evaluate(()=>{
    const boxes=[...document.querySelectorAll('[data-shelf-item]')].map(n=>({id:n.dataset.id,row:n.closest('[data-shelf-row]').dataset.shelfRow,box:n.getBoundingClientRect(),rail:n.parentElement.getBoundingClientRect()}));
    return {outside:boxes.filter(n=>n.box.left<n.rail.left-.1||n.box.right>n.rail.right+.1).map(n=>n.id),overlaps:boxes.flatMap((a,i)=>boxes.slice(i+1).filter(b=>a.row===b.row&&a.box.left<b.box.right-.1&&b.box.left<a.box.right-.1).map(b=>[a.id,b.id])),count:document.querySelector('.shelf-count').innerText,

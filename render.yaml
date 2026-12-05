@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: barden-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: BARDEN_PUBLIC_ORIGIN
+        sync: false
+      - key: BARDEN_DATABASE_URL
+        sync: false
+      - key: BARDEN_MAX_USERS
+        value: "20"
+      - key: BARDEN_MAX_STUDY_MB
+        value: "16"

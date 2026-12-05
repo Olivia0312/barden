@@ -1,9 +1,10 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+const base=process.env.BARDEN_TEST_BASE||'http://localhost:4173';
 const browser=await chromium.launch({executablePath:process.env.BARDEN_CHROME_PATH||undefined,headless:true});
 const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce',deviceScaleFactor:2});
-await context.addInitScript(()=>{localStorage.setItem('reading-cottage-login','yes');localStorage.setItem('barden-guide-seen','yes');});
+await context.addInitScript(()=>{localStorage.setItem('barden-local-mode','yes');localStorage.setItem('reading-cottage-login','yes');localStorage.setItem('barden-guide-seen','yes');});
 const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 const button=name=>page.getByRole('button',{name,exact:true});
 const room=()=>page.locator('[data-room-3d][data-ready=true]').waitFor();
@@ -31,7 +32,7 @@ async function point(id,pinId=''){
 }
 async function tap(id,pinId){const p=await point(id,pinId);await page.touchscreen.tap(p.x,p.y);}
 try{
- await mkdir('qa-v027',{recursive:true});await page.goto('http://localhost:4173/');await room();
+ await mkdir('qa-v027',{recursive:true});await page.goto(base+'/');await room();
  const initial=await saved();assert.equal(initial.room3d.items['room-tv'].visible,false);
  const imageData=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1800;canvas.height=1200;const c=canvas.getContext('2d');c.fillStyle='#b9d4ce';c.fillRect(0,0,1800,1200);c.fillStyle='#eee5ce';c.beginPath();c.arc(1300,260,110,0,7);c.fill();c.fillStyle='#637e66';c.beginPath();c.moveTo(0,1200);c.lineTo(850,400);c.lineTo(1800,1200);c.fill();c.fillStyle='#d99770';c.fillRect(980,690,300,300);return canvas.toDataURL('image/png').split(',')[1];});
  const fixture={name:'personal-photo.png',mimeType:'image/png',buffer:Buffer.from(imageData,'base64')};
@@ -57,27 +58,23 @@ try{
  await page.locator('[data-photo-file]').setInputFiles(fixture);await page.waitForFunction(()=>!document.querySelector('[data-photo-action="save"]').disabled);await button('保存照片').click();await page.locator('[data-photo-editor]').waitFor({state:'detached'});
  assert.equal((await saved()).photos['desk-frame'].zoom,1);assert.equal((await saved()).photos['wall-art'].zoom,1.6);
  await page.locator('[data-action="place-personal"][data-id="desk-frame"]').click();await room();await button('换照片').click();await page.locator('[data-photo-editor]').waitFor();await page.locator('[data-photo-action="cancel"]').click();await button('保存布置').click();await room();
- // Place TV without rearranging existing objects, then use an actual mesh hit.
- await button('更多选项').click();await button('观影').click();await button('放入电视').click();await room();await button('保存布置').click();await room();
- const placed=await saved();assert.equal(placed.room3d.items['room-tv'].visible,true);assert.equal(placed.room3d.items['desk-frame'].visible,true);
- for(const [id,item] of Object.entries(initial.room3d.items))if(!['room-tv','desk-frame'].includes(id))assert.deepEqual(placed.room3d.items[id],item);
- if(await button('查看房间全貌').count())await button('查看房间全貌').click();await settle();await page.screenshot({path:'qa-v027/personal-room.png'});await tap('room-tv');await page.locator('[data-cinema]').waitFor();
- await page.screenshot({path:'qa-v027/cinema-empty.png'});
- await button('＋ 添加视频').click();await page.locator('#cinema-link').fill('https://b23.tv/a1');await button('加入片单').click();assert.match(await page.locator('[data-form-status]').textContent(),/短链接/);
- await page.locator('#cinema-link').fill('https://www.bilibili.com/video/BV1B7411m7LV/?p=2');await page.locator('#cinema-name').fill('留给周末的一段影像');await button('加入片单').click();await page.locator('.cinema-form').waitFor({state:'hidden'});
- assert.equal((await saved()).cinema.items.length,1);
- await button('＋ 添加视频').click();await page.locator('#cinema-link').fill('https://www.bilibili.com/video/BV1B7411m7LV/?p=2');await button('加入片单').click();assert.match(await page.locator('[data-form-status]').textContent(),/已经/);await button('取消').click();
- // Fixture verifies our embed URL/lifecycle; real remote playback is probed separately.
- await context.route('https://player.bilibili.com/player.html*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0;background:#243b35;color:#eee;height:100vh;display:grid;place-items:center;font:14px sans-serif">官方播放器 · 测试占位</body>'}));
- await button('观看留给周末的一段影像').click();await page.locator('.cinema-player iframe').waitFor();await settle();
- const src=await page.locator('iframe').getAttribute('src');assert.ok(src.startsWith('https://player.bilibili.com/player.html?'));assert.equal(new URL(src).searchParams.get('p'),'2');assert.equal(new URL(src).searchParams.get('autoplay'),'0');
- assert.ok((await page.locator('iframe').getAttribute('sandbox')).includes('allow-presentation'));
- for(const width of [320,390,430]){await page.setViewportSize({width,height:844});await settle();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await page.locator('[data-cinema]').evaluate(n=>n.scrollWidth<=n.clientWidth+1));}
- await page.setViewportSize({width:390,height:844});await page.screenshot({path:'qa-v027/cinema-player-fixture.png'});await page.locator('.cinema-source summary').click();assert.ok(await page.locator('.cinema-source details').getAttribute('open')!==null);assert.ok(await page.locator('[data-cinema]').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await page.locator('.cinema-source summary').click();
- await button('返回').click();await room();assert.equal(await page.locator('iframe').count(),0);
+ // A retired TV and watchlist in an old save remain intact, without a player entry.
+ const legacy=await page.evaluate(async()=>{
+   const {visibility3D}=await import('/src/room-3d-model.js');
+   return new Promise(resolve=>{const r=indexedDB.open('reading-cottage-prototype',1);r.onsuccess=()=>{
+     const db=r.result,t=db.transaction('data','readwrite'),store=t.objectStore('data'),q=store.get('state');let state;
+     q.onsuccess=()=>{state=q.result;visibility3D(state.room3d,'room-tv',true);state.cinema={items:[{id:'BV1B7411m7LV:1',bvid:'BV1B7411m7LV',part:1,title:'保留的片单',added:123}],lastOpened:'BV1B7411m7LV:1'};store.put(state,'state');};
+     t.oncomplete=()=>{db.close();resolve(state);};
+   };});
+ });
+ await page.reload();await room();
+ await button('更多选项').click();assert.equal(await button('观影').count(),0);assert.equal(await button('相框').count(),1);await close();
+ await button('装修').click();await room();await button('打开家具库').click();
+ assert.equal(await page.locator('.furniture-card[data-id="room-tv"]').count(),0);assert.equal(await button('影音').count(),0);assert.equal(await page.locator('.furniture-card[data-id="desk-frame"]').count(),1);
+ await close();await button('取消').click();await room();
+ if(await button('查看房间全貌').count())await button('查看房间全貌').click();await settle();await tap('room-tv');assert.equal(await page.locator('[data-cinema],iframe').count(),0);
+ assert.deepEqual((await saved()).cinema,legacy.cinema);assert.deepEqual((await saved()).books,legacy.books);assert.deepEqual((await saved()).room3d.items['room-tv'],legacy.room3d.items['room-tv']);
  await button('更多选项').click();await button('相框').click();await page.locator('[data-action="edit-frame"][data-id="wall-art"]').click();await page.waitForFunction(()=>!document.querySelector('[data-photo-action="remove"]').disabled);await button('恢复原画').click();await button('保存照片').click();await page.locator('[data-photo-editor]').waitFor({state:'detached'});assert.equal((await saved()).photos['wall-art'],undefined);assert.ok((await saved()).photos['desk-frame']);
- await page.goto('http://localhost:4173/?view=cinema');await button('观看留给周末的一段影像').waitFor();assert.equal(await page.locator('iframe').count(),0);
- assert.match(await page.locator('.cinema-watch small').textContent(),/上次打开/);
- await page.locator('.cinema-item-more summary').click();await button('移除').click();await page.locator('.cinema-empty').waitFor();assert.equal((await saved()).cinema.items.length,0);
- assert.deepEqual(errors,[]);console.log('PASS photo upload/crop/cancel/reload, independent frames, TV placement and mesh activation, watchlist validation/persistence, iframe lifecycle, 320–430 px layouts.');
+ await page.goto(base+'/?view=cinema');await room();assert.equal(await page.locator('[data-cinema],iframe').count(),0);assert.deepEqual((await saved()).cinema,legacy.cinema);
+ assert.deepEqual(errors,[]);console.log('PASS photo editing, cinema/menu/catalog withdrawal, legacy TV decoration, watchlist and book retention, retired deep links return home.');
 }catch(error){await page.screenshot({path:'qa-v027/failure.png',fullPage:true});console.error('PAGE ERRORS',errors);throw error;}finally{await browser.close();}

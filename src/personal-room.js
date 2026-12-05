@@ -3,9 +3,10 @@ export const PHOTO_FRAMES={
   'wall-art':{name:'墙上相框',width:.70,height:.95,position:[0,.55,.079]},
   'desk-frame':{name:'桌面相框',width:.48,height:.36,position:[0,.29,.071]}
 };
+// Keep existing TV placements loadable as decoration; viewing is withdrawn.
 export const PERSONAL_FURNITURE=[
   {id:'desk-frame',name:'橡木桌面相框',category:'摆件',w:.60,d:.30,h:.57,accessory:true,x:2.45,y:1.33,z:-1.60,parent:'desk'},
-  {id:'room-tv',name:'胡桃木电视',category:'影音',w:1.45,d:.58,h:1.28,x:2.5,y:0,z:1.9,action:'cinema'}
+  {id:'room-tv',name:'胡桃木电视',category:'影音',w:1.45,d:.58,h:1.28,x:2.5,y:0,z:1.9,catalog:false}
 ].map(item=>({...item,personal:true,defaultVisible:false,thumbnail:`assets/personal-furniture/${item.id}.png`}));
 export function normalizePhoto(value){
   if(!value||typeof value.src!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(value.src)||value.src.length>2*1024*1024)return null;

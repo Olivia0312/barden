@@ -1,3 +1,5 @@
+import {localWeb,onlineServices} from './deployment.js';
+import {webAppMarkup,initializeWebApp} from './web-app.js';
 import {normalizeShelf,addShelfDecor,moveShelfItem,setShelfBookDisplay,shelfLayout,shelfDecorDefinition} from './shelf-layout.js';
 import {shelfRowsMarkup,shelfDesignTools,mountShelf} from './shelf-ui.js';
 import {account,initializeAccount,createAccountStore} from './account-client.js';
@@ -8,7 +10,6 @@ import {BACKUP_FIELDS} from './study-backup.js';
 import {libraryMarkup,mountLibrary} from './library-search.js';
 import {PHOTO_FRAMES,normalizePhotos,normalizeCinema} from './personal-room.js';
 import {photoEditorMarkup,mountPhotoEditor} from './photo-editor.js';
-import {cinemaMarkup,mountCinema} from './cinema.js';
 import {createStateStore} from './state-store.js';
 import {createStateWrites} from './state-writes.js';
 import {isNativeApp} from './platform.js';
@@ -112,8 +113,9 @@ const viewScrolls=new Map();
 let bookSearchController=null;
 const bookSearchState=newBookSearch();
 const musicLibraryState=newMusicLibrary();
+if(localWeb)musicLibraryState.tab='ambient';
 let musicLibraryController=null;
-let photoController=null,photoFrameId='',cinemaController=null,libraryController=null;
+let photoController=null,photoFrameId='',libraryController=null;
 let backupController=null,accountController=null;
 const libraryState={query:'',filter:'all',sort:'added',limit:24,scroll:0};
 
@@ -151,7 +153,7 @@ function profilePage(){
     '<div class="profile-stats" role="group" aria-label="阅读收藏">'+stat('藏书',state.books.length,'go','data-target="shelf"')+stat('笔记',state.notes.length,'go','data-target="notes"')+stat('纸片墙',state.roomLife.pins.length,'open-board')+'</div>'+
     '<section class="profile-recent"><div class="profile-section-head"><h2>最近阅读</h2><button class="text-btn" data-action="go" data-target="shelf" aria-label="查看书架">书架 '+icon('arrowRight')+'</button></div>'+
     (recentBooks||'<div class="profile-empty"><p>还没有阅读记录</p><button class="text-btn" data-action="go" data-target="shelf">去书架</button></div>')+'</section>'+
-    '<button class="profile-scene-link" data-action="open-scenes">'+icon('scenes')+'<span>我的时光</span>'+icon('arrowRight')+'</button></div></section>';
+    '<button class="profile-scene-link" data-action="open-scenes">'+icon('scenes')+'<span>我的时光</span>'+icon('arrowRight')+'</button>'+webAppMarkup()+'</div></section>';
 }
 function decoratePage(){
   return '<section class="view home-view decorate-view">'+
@@ -173,7 +175,7 @@ function shelfPage(){
     header(shelfDesign?'设计书架':manage?'管理书架':'书架',shelfDesign?'<button class="icon-btn" data-action="finish-shelf-design" aria-label="退出设计">'+icon('back')+'</button>':manage?'<button class="icon-btn" data-action="toggle-manage" aria-label="返回">'+icon('back')+'</button>':backButton(shelfReturn),shelfDesign?finishDesign:'<button class="text-btn" data-action="toggle-manage" '+(!manage&&!books.length?'disabled':'')+'>'+(manage?'完成':'管理')+'</button>')+
     '<div class="shelf-intro"><span class="shelf-count"><strong>'+books.length+'</strong><span>本藏书</span>'+'</span>'+(!manage&&!shelfDesign?'<span class="shelf-quick-actions"><button class="icon-btn shelf-search" data-action="go" data-target="library" aria-label="搜索藏书">'+icon('search')+'</button><button class="text-btn shelf-notes" data-action="go" data-target="notes" aria-label="进入笔记">'+icon('nav-notes')+'<span>笔记</span></button></span>':'')+'</div>'+
     '<div class="shelf-scroll">'+(!manage&&!shelfDesign?resume:'')+'<div class="bookshelf">'+rows+'</div>'+(!books.length&&!shelfDesign?'<p class="shelf-caption" role="status">书架还没有图书</p>':'')+'</div>'+(shelfDesign?shelfDesignTools(state,{selectedBook,selectedDecor:selectedShelfDecor,catalogOpen:shelfCatalogOpen,icon,geometry:shelfGeometry}):manageBar)+
-    (!manage&&!shelfDesign?'<div class="shelf-controls" role="group" aria-label="书架操作"><button class="shelf-action" data-action="go" data-target="discover">'+icon('search')+'<span>在线找书</span></button><button class="shelf-action" data-action="open-import">'+icon('import')+'<span>导入图书</span></button><button class="shelf-action" data-action="start-shelf-design">'+icon('book-place')+'<span>设计书架</span></button></div>':'')+'</section>';
+    (!manage&&!shelfDesign?'<div class="shelf-controls" role="group" aria-label="书架操作">'+(onlineServices?'<button class="shelf-action" data-action="go" data-target="discover">'+icon('search')+'<span>在线找书</span></button>':'')+'<button class="shelf-action" data-action="open-import">'+icon('import')+'<span>导入图书</span></button><button class="shelf-action" data-action="start-shelf-design">'+icon('book-place')+'<span>设计书架</span></button></div>':'')+'</section>';
 }
 function revealShelfSelection(){[...document.querySelectorAll('[data-shelf-item]')].find(n=>n.dataset.id===(selectedShelfDecor||selectedBook))?.scrollIntoView({block:'nearest',behavior:'auto'});}
 
@@ -241,13 +243,13 @@ function sheetHTML(){
     content=head('相框')+'<div class="personal-frame-list">'+Object.entries(PHOTO_FRAMES).map(([id,frame])=>'<div class="personal-frame-row"><button data-action="edit-frame" data-id="'+id+'"><img src="'+escapeHTML(state.photos[id]?.src||furniture3D(id).thumbnail)+'" alt=""><span>'+frame.name+'<small>'+(state.photos[id]?'更换照片':'选择照片')+'</small></span></button>'+(!state.room3d.items[id]?.visible?'<button class="text-btn" data-action="place-personal" data-id="'+id+'">放入书房</button>':'')+'</div>').join('')+'</div>';
   }else if(sheet==='room-menu'){
     const row=(action,name,glyph)=>'<button class="room-menu-row" data-action="'+action+'"><span class="room-menu-icon">'+icon(glyph)+'</span><span>'+name+'</span>'+icon('arrowRight')+'</button>';
-    content=head('书房选项')+'<div class="room-menu-links">'+(roomController?.getCamera().bookmark?row('return-home-view','回到保存的视角','overview'):'')+row('open-cinema','观影','television')+row('open-photos','相框','photo')+row('default-home-view','默认近景','overview')+row('open-settings','设置','settings')+'</div>';
+    content=head('书房选项')+'<div class="room-menu-links">'+(roomController?.getCamera().bookmark?row('return-home-view','回到保存的视角','overview'):'')+row('open-photos','相框','photo')+row('default-home-view','默认近景','overview')+row('open-settings','设置','settings')+'</div>';
   }else if(sheet==='music'){
     const sound=audio.state();
     content=head('音乐')+'<div class="music-art"><img data-now-cover src="'+escapeHTML(sound.cover||'assets/room-furniture/record-player.png')+'" alt="" referrerpolicy="no-referrer"><div><strong data-now-track>'+escapeHTML(sound.track||'安静时分')+'</strong><span data-now-artist>'+escapeHTML(sound.artist||'')+'</span><span class="music-status">'+soundStatus(sound)+'</span></div></div>'+
       '<div class="music-transport"><button class="pill-btn" data-action="toggle-audio" '+(!sound.track?'disabled':'')+'>'+(sound.playing?'暂停':'播放')+'</button><div class="music-volume"><div class="music-volume-heading"><label for="music-volume">音量</label><output for="music-volume" data-music-volume>'+Math.round(sound.volume*100)+'%</output></div><input id="music-volume" type="range" min="0" max="100" step="1" value="'+Math.round(sound.volume*100)+'" aria-label="音乐音量" aria-valuetext="'+Math.round(sound.volume*100)+'%"></div></div>'+
       '<div class="music-steps" data-music-steps '+(sound.source!=='netease'?'hidden':'')+'><button data-action="music-mode" aria-label="播放模式：'+MUSIC_MODES[sound.mode]+'" title="切换播放模式">'+icon(sound.mode)+'<span>'+MUSIC_MODES[sound.mode]+'</span></button><button data-action="music-previous">'+icon('arrowLeft')+'上一首</button><button data-action="music-next">下一首'+icon('arrowRight')+'</button></div>'+
-      '<nav class="music-tabs" aria-label="音乐来源">'+[['netease','网易云'],['ambient','环境音']].map(([key,label])=>'<button data-action="music-tab" data-value="'+key+'" aria-pressed="'+(musicLibraryState.tab===key)+'">'+label+'</button>').join('')+'</nav>'+
+      '<nav class="music-tabs" aria-label="音乐来源">'+(onlineServices?[['netease','网易云'],['ambient','环境音']]:[['ambient','环境音']]).map(([key,label])=>'<button data-action="music-tab" data-value="'+key+'" aria-pressed="'+(musicLibraryState.tab===key)+'">'+label+'</button>').join('')+'</nav>'+
       (musicLibraryState.tab==='netease'?'<div data-music-library></div>':[...AMBIENT_TRACKS,'安静'].map(name=>{const active=name==='安静'?!sound.track:sound.source==='ambient'&&sound.playing&&sound.track===name;return '<button class="sheet-row '+(active?'active':'')+'" aria-pressed="'+active+'" data-action="music-track" data-value="'+name+'"><span class="music-track-label">'+name+'</span>'+icon(name==='安静'?'quiet':active?'pause':'play')+'</button>';}).join(''));
   }else if(sheet==='import'){
     content=head('导入图书')+
@@ -259,7 +261,7 @@ function sheetHTML(){
   }else if(sheet==='room-books'){
     content=head('摆放图书')+roomBookList();
   }else if(sheet==='layers'){
-    const displayOrder=roomFurniture3D(roomDraft).filter(d=>d.id!=='closed-book'||roomDraft.items[d.id].bookId).map(item=>item.id).sort((a,b)=>Number(roomDraft.items[b].visible)-Number(roomDraft.items[a].visible));
+    const displayOrder=roomFurniture3D(roomDraft).filter(d=>(d.id!=='closed-book'||roomDraft.items[d.id].bookId)&&(d.catalog!==false||roomDraft.items[d.id].visible)).map(item=>item.id).sort((a,b)=>Number(roomDraft.items[b].visible)-Number(roomDraft.items[a].visible));
     content=head('房间家具')+
       '<div class="room-layer-list">'+displayOrder.map(id=>{
         const item=roomDraft.items[id],def=furniture3D(id),book=state.books.find(b=>b.id===item.bookId),name=escapeHTML(book?.title||def.name),hideLabel=book?'收回书架':'收起';
@@ -269,7 +271,7 @@ function sheetHTML(){
           '<button class="room-layer-visibility" data-action="toggle-room-item" data-id="'+escapeHTML(id)+'" aria-label="'+(item.visible?hideLabel:'放回')+name+'">'+(item.visible?hideLabel:'放回')+'</button></div>';
       }).join('')+'</div>';
   }else if(sheet==='furniture'){
-    const catalog=FURNITURE_3D.filter(item=>item.id!=='closed-book');
+    const catalog=FURNITURE_3D.filter(item=>item.id!=='closed-book'&&item.catalog!==false);
     const items=catalog.filter(item=>furnitureCategory==='全部'||(furnitureCategory==='已收纳'?!roomDraft.items[item.id].visible:item.category===furnitureCategory));
     const stored=catalog.filter(item=>!roomDraft.items[item.id].visible).length;
     content='<div class="furniture-toolbar">'+head('家具库')+'<p class="furniture-intro">'+catalog.length+' 件家具 <span>'+stored+' 件已收纳</span></p>'+
@@ -286,7 +288,7 @@ function sheetHTML(){
     content=head('窗外与灯光')+(isLiveSheet()?ambienceControls(currentAtmosphere(),model,{tab:sheet,light:route==='decorate'?lightDraft:state.settings.light}):atmosphereControls(currentAtmosphere(),model));
   }else if(sheet==='settings'){
     content=head('书房设置')+'<p class="sheet-hint">'+(account.user&&!account.local?'书房保存在当前账号中。重要内容仍建议定期导出备份。':isNativeApp?'书和笔记保存在这台 iPhone。请勿删除 App，以免丢失本地内容。':'书和笔记保存在当前浏览器。清除站点数据后无法恢复。')+'</p>'+
-      '<button class="sheet-row" data-action="go" data-target="account">'+(account.user&&!account.local?'账号与同步':'登录与同步')+'</button>'+
+      (onlineServices?'<button class="sheet-row" data-action="go" data-target="account">'+(account.user&&!account.local?'账号与同步':'登录与同步')+'</button>':'')+
       '<button class="sheet-row" data-action="go" data-target="backup">书房备份</button>'+
       '<button class="sheet-row" data-action="open-guide">使用引导</button>'+
       '<button class="sheet-row" data-action="open-atmosphere">窗外与灯光</button>'+
@@ -321,7 +323,7 @@ function syncAmbiencePreview(){
 function render(){
   if(bookOpening&&route!==openingOrigin&&route!=='reader')cancelBookOpening();
   shelfController?.destroy();shelfController=null;
-  photoController?.destroy();photoController=null;cinemaController?.destroy();cinemaController=null;libraryController?.destroy();libraryController=null;backupController?.destroy();backupController=null;accountController?.destroy();accountController=null;
+  photoController?.destroy();photoController=null;libraryController?.destroy();libraryController=null;backupController?.destroy();backupController=null;accountController?.destroy();accountController=null;
   musicLibraryController?.destroy();musicLibraryController=null;
   const sameRoute=renderedRoute===route,oldSheetScroll=sameRoute?sheetScroller()?.scrollTop||0:0,oldFocus=sameRoute?focusIdentity(document.activeElement):null;
   const oldScroll=$('.shelf-scroll,.notes-list,.profile-scroll');
@@ -336,7 +338,7 @@ function render(){
     roomController.destroy();roomController=null;
   }
   const view=route==='account'?'<section class="view account-view">'+header('账号',state?backButton('profile'):'')+accountMarkup()+'</section>':route==='home'?homePage():route==='profile'?profilePage():route==='decorate'?decoratePage():
-    route==='backup'?'<section class="view backup-view">'+header('书房备份',backButton('profile'))+backupMarkup()+'</section>':route==='library'?'<section class="view library-view">'+header('藏书',backButton('shelf'))+libraryMarkup()+'</section>':route==='cinema'?'<section class="view cinema-view">'+header('观影',backButton('home'),'<button class="text-btn" data-action="place-personal" data-id="room-tv">'+(state.room3d.items['room-tv']?.visible?'摆放电视':'放入电视')+'</button>')+cinemaMarkup()+'</section>':route==='shelf'?shelfPage():route==='discover'?'<section class="view discover-view">'+header('在线找书',backButton('shelf'))+bookSearchMarkup()+'</section>':route==='reader'?readerMarkup():route==='notes'?notesPage():editorPage();
+    route==='backup'?'<section class="view backup-view">'+header('书房备份',backButton('profile'))+backupMarkup()+'</section>':route==='library'?'<section class="view library-view">'+header('藏书',backButton('shelf'))+libraryMarkup()+'</section>':route==='shelf'?shelfPage():route==='discover'?'<section class="view discover-view">'+header('在线找书',backButton('shelf'))+bookSearchMarkup()+'</section>':route==='reader'?readerMarkup():route==='notes'?notesPage():editorPage();
   $('#app').innerHTML='<main class="device '+(['home','decorate'].includes(route)?(route==='home'?'device-room device-home':'device-room'):route==='reader'?'device-reader':'')+'">'+statusbar()+view+'<div class="sheet-host">'+(sheet?sheetHTML():'')+'</div></main>';
   if(route==='account')accountController=mountAccount($('[data-account]'),{loadLocal:()=>createStateStore().load(),onImport:restoreStudy,beforeLogout:()=>stateStore.hasPendingChanges?persist():Promise.resolve()});
   if(route==='backup')backupController=mountBackup($('[data-backup]'),{getState:()=>state,onRestore:restoreStudy,loadRestorePoint:()=>stateStore.loadRestorePoint()});
@@ -344,7 +346,6 @@ function render(){
     try{await commitState(['shelf'],()=>{if(!moveShelfItem(state.shelf,state.books,type,id,row,x,shelfGeometry))throw Error('这里已有摆件，请换个位置');});selectedShelfDecor=type==='decor'?id:'';selectedBook=type==='book'?id:'';shelfCatalogOpen=false;render();revealShelfSelection();}catch(error){render();throw error;}
   }});
   if(route==='library')libraryController=mountLibrary($('[data-library]'),{books:state.books,model:libraryState,onRead:(id,source)=>readBook(id,{returnTo:'library',source})});
-  if(route==='cinema')cinemaController=mountCinema($('[data-cinema]'),{value:state.cinema,onPlay:()=>audio.pause(),onSave:value=>commitState(['cinema'],()=>{state.cinema=value;})});
   if(route==='discover')bookSearchController=mountBookSearch($('[data-book-search]'),{
     model:bookSearchState,getBooks:()=>state.books,onImport:importSourceBook,
     onCover:updateSourceCover,
@@ -372,7 +373,7 @@ function render(){
       editing,catState:roomCatState,life:roomLifePayload(),model:editing?roomDraft:activeRoom(),selection:editing?selectedRoomItem:'',
       onSelect:id=>{if(editing)selectedRoomItem=id;},
       feedbackVolume:()=>audio.state().volume,onNotice:toast,onToggleLamp:id=>toggleLamp(id).catch(fail),onCustomizeFrame:openPhoto,
-      onActivate:action=>{if(editing||sheet&&!isLiveSheet()||previewingScene())return;if(action==='atmosphere')showSheet('atmosphere');else if(action?.type==='lamp')toggleLamp(action.id).catch(fail);else if(action==='shelf')go('shelf');else if(action==='music')toggleRoomMusic().catch(fail);else if(action==='cinema')go('cinema');else if(action?.type==='frame')openPhoto(action.id);else if(action==='resume'){const book=resumeBook(state);if(book)readBook(book.id,{returnTo:'home'});else go('shelf');}else if(action==='board')showSheet('board');else if(action?.type==='pin')openPin(action.id);else if(action?.type==='book')readBook(action.id,{returnTo:'home'});},
+      onActivate:action=>{if(editing||sheet&&!isLiveSheet()||previewingScene())return;if(action==='atmosphere')showSheet('atmosphere');else if(action?.type==='lamp')toggleLamp(action.id).catch(fail);else if(action==='shelf')go('shelf');else if(action==='music')toggleRoomMusic().catch(fail);else if(action?.type==='frame')openPhoto(action.id);else if(action==='resume'){const book=resumeBook(state);if(book)readBook(book.id,{returnTo:'home'});else go('shelf');}else if(action==='board')showSheet('board');else if(action?.type==='pin')openPin(action.id);else if(action?.type==='book')readBook(action.id,{returnTo:'home'});},
       camera:cameras[key]||(editing?null:state.settings[cameraKey]),
       onCameraChange:camera=>{
         cameras[key]=camera;
@@ -467,7 +468,7 @@ function mountPhotoPanel(){
   }});
 }
 function placePersonal(id){
-  if(!['room-tv',...Object.keys(PHOTO_FRAMES)].includes(id))return;
+  if(!Object.hasOwn(PHOTO_FRAMES,id))return;
   const draft=structuredClone(state.room3d);
   if(!visibility3D(draft,id,true)){toast('房间暂时放不下，请先收起一些家具');return;}
   decorateReturn=route;roomDraft=draft;lightDraft=state.settings.light;atmosphereDraft=structuredClone(state.settings.atmosphere);activeCameras().decorate=null;selectedRoomItem=id;
@@ -493,8 +494,9 @@ document.addEventListener('visibilitychange',resumeStorage);
 window.addEventListener('pageshow',resumeStorage);
 function currentBook(){return state.books.find(book=>book.id===activeBook);}
 function go(target,{remember=true}={}){
+  if(target==='cinema')target='home';
   cancelBookOpening();
-  if(cinemaController?.saving||photoController?.saving||backupController?.busy||accountController?.busy)return;
+  if(photoController?.saving||backupController?.busy||accountController?.busy)return;
   if(target==='board'){route=boardReturn;sheet='board';render();return;}
   if(remember&&target==='notes'&&!['notes','editor'].includes(route))notesReturn=route;
   if(remember&&target==='shelf'&&['home','profile'].includes(route))shelfReturn=route;
@@ -649,7 +651,7 @@ async function useScene(scene,save=false){
 }
 
 
-function requestedEntry(){const view=new URLSearchParams(location.search).get('view');return ['shelf','discover','profile','cinema','library','backup','account'].includes(view)?view:'home';}
+function requestedEntry(){const view=new URLSearchParams(location.search).get('view');if(localWeb&&view==='discover')return 'shelf';return ['shelf','discover','profile','library','backup','account'].includes(view)?view:'home';}
 async function upgradeExistingBook(existing,parsed){
   if(!parsed.epub?.version||existing.epub?.version)return false;
   const result=await commitState(['books','notes','highlights','bookmarks'],()=>upgradeBookContent(state,existing,parsed));
@@ -695,7 +697,6 @@ function discardNote(){
 async function handle(action,element){
   if(stateWrites.busy||backupController?.busy||accountController?.busy)return;
   const value=element.dataset.value;
-  if(action==='open-cinema'){go('cinema');return;}
   if(action==='open-photos'){showSheet('photos');return;}
   if(action==='edit-frame'){openPhoto(element.dataset.id);return;}
   if(action==='place-personal'){placePersonal(element.dataset.id);return;}
@@ -797,7 +798,7 @@ roomController?.destroy();roomController=null;
     const nav=$('.furniture-categories');nav.scrollLeft=left;nav.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return;
   }
   if(action==='add-furniture'){
-    const id=element.dataset.id;if(!roomDraft||!furniture3D(id))return;
+    const id=element.dataset.id;if(!roomDraft||!furniture3D(id)||furniture3D(id).catalog===false)return;
     const wasVisible=roomDraft.items[id]?.visible;
     if(!visibility3D(roomDraft,id,true)){toast('房间暂时放不下，请先收起一些家具');return;}
     closeSheet();roomController?.focusItem(id);if(!wasVisible)roomController?.placementFeedback(id);return;
@@ -1035,3 +1036,4 @@ async function init(){
   }
 }
 export const ready=init();
+ready.then(initializeWebApp).catch(()=>{});
