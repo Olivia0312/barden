@@ -65,7 +65,7 @@ export function sourceError(error){
 }
 const stages=new Map([
   ['/api/login/qrcode/unikey','qr'],['/api/login/qrcode/client/login','confirm'],
-  ['/api/sms/captcha/sent','sms-send'],['/api/w/login/cellphone','sms-login'],
+  ['/api/middle/captcha/sent/v1','sms-send'],['/api/w/login/cellphone','sms-login'],
   ['/api/w/nuser/account/get','profile'],['/api/user/playlist','playlists'],
   ['/api/v6/playlist/detail','tracks'],['/api/v3/song/detail','songs'],
   ['/api/song/enhance/player/url/v1','playback']
@@ -127,7 +127,7 @@ export class NeteaseSource{
     if(result.stage==='sms-send')result.acknowledgement=smsAcknowledgement(body);
     return result;
   }
-  async sendSMS({phone,countrycode}){const body=await this.call('/api/sms/captcha/sent',{ctcode:countrycode,secrete:'music_middleuser_pclogin',cellphone:phone},'weapi');return smsAcknowledgement(body);}
+  async sendSMS({phone,countrycode}){const body=await this.call('/api/middle/captcha/sent/v1',{ctcode:countrycode,secrete:'music_middleuser_pclogin',cellphone:phone,scene:'0'},'eapi');return smsAcknowledgement(body);}
   async loginSMS({phone,countrycode,captcha}){const body=await this.call('/api/w/login/cellphone',{type:'1',https:'true',phone,countrycode,captcha,remember:'true',secureCaptcha:''},'weapi');return body.profile?.userId?this.profileResult(body):null;}
   async qrResult(result){const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}
   async qr(){return this.qrResult(await this.call('/api/login/qrcode/unikey',{type:3}));}

@@ -36,8 +36,13 @@ test('HTTP/API success never proves delivery and explicit send refusal is not ac
 });
 test('SMS login keeps cookies private and same-phone ownership; success exposes only profile',async t=>{
   const app=await setup(t,async(path,data,options)=>{
+    if(path.endsWith('/sent/v1')){
+      assert.equal(path,'/api/middle/captcha/sent/v1');assert.equal(options.crypto,'eapi');
+      assert.deepEqual(data,{ctcode:'86',secrete:'music_middleuser_pclogin',cellphone:phone,scene:'0'});
+      assert.equal(options.realIP,undefined);assert.equal(options.proxy,undefined);
+      return {body:{code:200,data:true},cookie:['NMTID=private-marker']};
+    }
     assert.equal(options.crypto,'weapi');
-    if(path.endsWith('/sent'))return {body:{code:200},cookie:['NMTID=private-marker']};
     assert.equal(options.cookie.NMTID,'private-marker');assert.equal(data.captcha,captcha);assert.equal(data.password,undefined);
     return {body:{code:200,profile:{userId:7,nickname:'读者'},token:'private-token'},cookie:['MUSIC_U=private-login']};
   });
@@ -56,7 +61,7 @@ test('SMS login keeps cookies private and same-phone ownership; success exposes 
   assert.equal((await app.request('sms-send',{phone})).status,409);
 });
 test('bad SMS codes can retry with a bound budget, no credentials in diagnostic errors',async t=>{
-  const app=await setup(t,async path=>path.endsWith('/sent')?{body:{code:200}}:{body:{code:503,msg:'private '+phone+captcha}});
+  const app=await setup(t,async path=>path.endsWith('/sent/v1')?{body:{code:200}}:{body:{code:503,msg:'private '+phone+captcha}});
   await app.request('sms-send',{phone});
   for(let i=0;i<5;i++)assert.equal((await app.request('sms-login',{phone,captcha})).body.code,'sms_invalid');
   assert.equal((await app.request('sms-login',{phone,captcha})).body.code,'sms_expired');
@@ -65,7 +70,7 @@ test('bad SMS codes can retry with a bound budget, no credentials in diagnostic 
 test('SMS login challenge resumes within original session without sending another SMS',async t=>{
   let blocked=true;
   const app=await setup(t,async(path,data,options)=>{
-    if(path.endsWith('/sent'))return {body:{code:200}};
+    if(path.endsWith('/sent/v1'))return {body:{code:200}};
     if(blocked)throw {body:challenge,cookie:['NMTID=private-marker']};
     assert.equal(options.cookie.NMTID,'private-marker');assert.equal(data.captcha,captcha);
     return {body:{code:200,profile:{userId:9,nickname:'读者'}}};
@@ -74,7 +79,7 @@ test('SMS login challenge resumes within original session without sending anothe
   assert.equal(failure.body.code,'source_verification');assert.ok(failure.body.verification);
   assert.equal((await app.request('status',{},true)).body.verification,null);
   blocked=false;assert.equal((await app.request('resume-verification')).body.connected,true);
-  assert.equal(app.calls.filter(c=>c.path.endsWith('/sent')).length,1);
+  assert.equal(app.calls.filter(c=>c.path.endsWith('/sent/v1')).length,1);
   assert.equal((await app.request('status')).body.verification,null);
 });
 test('SMS send challenge retains its owner and cannot bypass the resend cooldown',async t=>{
@@ -83,10 +88,24 @@ test('SMS send challenge retains its owner and cannot bypass the resend cooldown
   assert.equal((await app.request('resume-verification')).body.code,'sms_rate_limit');assert.equal(app.calls.length,1);
   assert.equal((await app.request('sms-login',{phone,captcha})).body.code,'sms_not_sent');
 });
+test('V1 send resumes once after cooldown with its original scene and cookies',async t=>{
+  let blocked=true;const now=Date.now;
+  const app=await setup(t,async(path,data,options)=>{
+    assert.equal(path,'/api/middle/captcha/sent/v1');assert.equal(options.crypto,'eapi');assert.equal(data.scene,'0');
+    if(blocked)throw {body:challenge,cookie:['NMTID=private-marker']};
+    assert.equal(options.cookie.NMTID,'private-marker');return {body:{code:200,data:true}};
+  });
+  await app.request('sms-send',{phone});blocked=false;
+  try{
+    Date.now=()=>now()+61000;
+    const reply=await app.request('resume-verification');assert.equal(reply.body.sent,true);assert.equal(reply.body.acknowledgement,'accepted');
+    assert.equal(app.calls.length,2);assert.equal((await app.request('status')).body.verification,null);
+  }finally{Date.now=now;}
+});
 test('successful SMS auth retries profile without consuming the code again',async t=>{
   let profiles=0;
   const app=await setup(t,async path=>{
-    if(path.endsWith('/sent')||path.endsWith('/cellphone'))return {body:{code:200},cookie:['MUSIC_U=private-login']};
+    if(path.endsWith('/sent/v1')||path.endsWith('/cellphone'))return {body:{code:200},cookie:['MUSIC_U=private-login']};
     if(++profiles===1)throw {body:{code:-460}};
     return {body:{code:200,profile:{userId:1,nickname:'读者'}}};
   });

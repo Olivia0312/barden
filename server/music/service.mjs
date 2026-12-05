@@ -90,7 +90,7 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
           session.lastResume=now;
           if(!session.source.resumeVerification)throw new MusicError('验证已过期，请重新连接。',410,'verification_expired');
           const retryPath=session.source.verification?.retry?.path;
-          if(retryPath==='/api/sms/captcha/sent')limitSMS(session.sms?.phone||'',smsOwner);
+          if(retryPath==='/api/middle/captcha/sent/v1')limitSMS(session.sms?.phone||'',smsOwner);
           if(retryPath==='/api/w/login/cellphone'){
             if(!session.sms||now>=session.sms.expires||session.sms.attempts>=5){session.source.verification=null;throw new MusicError('请重新获取验证码后登录。',400,'sms_expired');}
             session.sms.attempts++;
