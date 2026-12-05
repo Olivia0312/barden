@@ -7,6 +7,7 @@ RUN python3 -m venv .venv && .venv/bin/pip install --no-cache-dir -r server/requ
 COPY server/music/package*.json ./server/music/
 RUN npm --prefix server/music ci --ignore-scripts --omit=dev && npm cache clean --force
 COPY server/*.py ./server/
+COPY server/vendor/ ./server/vendor/
 COPY server/music/*.mjs ./server/music/
 COPY scripts/start-cloud.mjs ./scripts/
 RUN mkdir -p /app/server/.data && chown -R node:node /app/server/.data

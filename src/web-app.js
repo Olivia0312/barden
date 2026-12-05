@@ -21,9 +21,13 @@ export function initializeWebApp(){
     button.disabled=true;
     try{
       if(!registration)throw Error();
+      // navigator.onLine can report true without connectivity. This URL is deliberately
+      // absent from the offline shell, so an offline update check cannot claim success.
+      const response=await fetch('/web-config.js?check='+Date.now(),{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
+      if(!response.ok)throw Error();
       await registration.update();
       message(registration.waiting||registration.installing?'新版正在准备或已就绪。保存后关闭所有 Barden 页面，再打开即可更新。':'当前版本 '+webVersion+'。未发现可用更新。');
-    }catch{message('暂时无法检查更新，请稍后再试。');}finally{button.disabled=false;}
+    }catch{message('当前离线或暂时连不上网络，请稍后再检查更新。');}finally{button.disabled=false;}
   });
   if('serviceWorker' in navigator&&globalThis.isSecureContext){
     const register=()=>navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(result=>{registration=result;}).catch(()=>{});

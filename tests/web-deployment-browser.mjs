@@ -42,7 +42,8 @@ try{
   assert.match(await page.locator('[data-reader]').innerText(),/一本只属于这台设备/);
   await page.screenshot({path:path.resolve('qa-web/offline-reader.png')});
   await page.goto(base);await page.locator('[data-room-3d][data-ready="true"]').waitFor();
-  await page.goto(base+'/?view=profile');await page.getByRole('button',{name:'检查更新',exact:true}).click();assert.match(await page.locator('.web-app-status').innerText(),/离线/);
+  await page.goto(base+'/?view=profile');await page.getByRole('button',{name:'检查更新',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.web-app-status')?.textContent.includes('离线'));
   assert.ok((await localState(page)).books.some(b=>b.id===saved.books.at(-1).id));
   await ctx.setOffline(false);results.push('Offline reopening and imported-book reading work without an API; local records survive reload');
   // Force a new shell revision, but keep the old document and all local data alive.
@@ -51,7 +52,8 @@ try{
   const second=await ctx.newPage();await second.goto(base+'/?view=shelf');await second.locator('.shelf-view').waitFor();
   await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
   await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
-  await page.getByRole('button',{name:'检查更新',exact:true}).click();assert.match(await page.locator('.web-app-status').innerText(),/关闭所有/);
+  await page.getByRole('button',{name:'检查更新',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.web-app-status')?.textContent.includes('关闭所有'));
   assert.ok((await page.evaluate(()=>caches.keys())).includes('barden-web-shell-'+first.build));
   assert.equal(await second.locator('.shelf-view').isVisible(),true);
   await page.close();await second.close();
