@@ -6,7 +6,7 @@ export async function accountRequest(path,data,{identity=account.user?.id||''}={
   if(isNativeApp)return nativeAccountRequest(path,data,identity);
   if(localWeb){const error=Error('此站点使用本机书房，暂未连接账号服务。');error.code='service-unavailable';throw error;}
   let response;
-  try{response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Barden-Request':'1','X-Barden-Account':identity,...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(30000)});}catch{const error=Error('暂时连不上账号服务，本次更改尚未同步。');error.code='network';throw error;}
+  try{response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Barden-Request':'1','X-Barden-Account':identity,...(data===undefined?{}:{'Content-Type':'application/json'})},body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(webDeployment&&path==='auth/session'?100000:30000)});}catch{const error=Error('暂时连不上账号服务，本次更改尚未同步。');error.code='network';throw error;}
   let result;try{result=await response.json();}catch{const error=Error('账号服务返回的内容无效，请重试。');error.status=response.status;throw error;}
   if(!response.ok){const error=Error(result.error||'暂时无法完成请求。');error.code=result.code;error.status=response.status;throw error;}return result;
 }

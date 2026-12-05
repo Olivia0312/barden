@@ -7,7 +7,7 @@
     const url=new URL(location.href);url.searchParams.set('reload',Date.now().toString(36));location.replace(url.href);
   });
   const timer=setTimeout(()=>{
-    if(screen.isConnected){status.boot='slow';message.textContent='加载时间有些长，请重新打开。';retry.hidden=false;}
+    if(screen.isConnected){status.boot='slow';message.textContent=globalThis.__BARDEN_WEB__?.mode==='connected'?'正在连接书房，首次打开可能需要稍等。':'加载时间有些长，请重新打开。';retry.hidden=false;}
   },10000);
   import(new URL('./src/app.js',document.baseURI).href).then(app=>app.ready).then(()=>{
     clearTimeout(timer);status.boot='ready';
