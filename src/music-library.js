@@ -10,6 +10,7 @@ export function mountMusicLibrary(root,{model,audio,onNotice}){
   const art=(url)=>url?'<img src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ncm-cover-empty" aria-hidden="true">♫</span>';
   function connection(){
     const disabled=busy?'disabled':'';
+    if(failureCode==='source_verification')return '<span class="ncm-record" aria-hidden="true">♫</span><h3>需要安全验证</h3>';
     if(pending)return '<span class="ncm-record" aria-hidden="true">♫</span><h3>扫码已确认</h3><p>账号资料尚未载入，可稍后继续连接。</p>'+button('retry','继续连接','class="pill-btn strong" '+disabled);
     if(qr&&failureCode==='source_restricted')return '<span class="ncm-record" aria-hidden="true">♫</span><h3>暂时无法连接</h3>'+button('retry','重试连接','class="pill-btn strong" '+disabled);
     if(qr)return '<img class="ncm-qr" src="'+esc(qr)+'" alt="网易云音乐登录二维码"><p role="status">'+({waiting:isNativeApp?'在网易云扫一扫中，从相册识别二维码':'用网易云音乐 App 扫码',confirm:'请在网易云中确认登录',expired:'二维码已过期',error:'连接中断，请稍后重试'}[qrState]||'正在连接…')+'</p>'+(qrState==='expired'?button('connect','重新生成二维码','class="pill-btn strong" '+disabled):qrState==='error'?button('retry','重试连接','class="pill-btn strong" '+disabled):isNativeApp?button('share-qr','保存登录二维码','class="pill-btn"'):'<small>二维码仅用于本次连接</small>');

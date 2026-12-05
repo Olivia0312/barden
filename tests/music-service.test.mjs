@@ -91,6 +91,11 @@ test('restriction diagnostics allowlist rule numbers without leaking verificatio
   const details=failureDetails({body:{code:-462,message:secret,data:{actionCode:'1102401',verifyType:50,verifyId:1,frontRuleIds:[1102401,secret,{}],verifyUrl:'https://example.invalid/?token='+secret,verifyToken:secret,params:{sign:secret},blockText:'请完成验证操作 '+secret}}});
   assert.deepEqual(details,{actionCode:1102401,verifyType:50,verifyId:1,ruleIds:[1102401],hasVerificationURL:true,reason:'verification'});
   assert.ok(!JSON.stringify(details).includes(secret));
+  const verification=sourceError({body:{code:-462,data:{verifyType:40,verifyId:1007602,verifyUrl:'https://example.invalid/?token='+secret}}});
+  assert.equal(verification.code,'source_verification');assert.equal(verification.status,403);
+  assert.ok(!verification.message.includes(secret));
+  assert.equal(sourceError({body:{code:-462,message:'请完成验证操作'}}).code,'source_verification');
+  assert.equal(sourceError({body:{code:-462,message:'网络太拥挤'}}).code,'source_restricted');
   assert.deepEqual(failureDetails({body:{data:{actionCode:secret,verifyType:null,verifyId:{},frontRuleIds:[null,false,1e30]}}}),{ruleIds:[]});
 });
 test('diagnostic compares two anonymous requests with stable per-case identity and no IP override',async()=>{

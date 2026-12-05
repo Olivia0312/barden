@@ -44,6 +44,10 @@ export function failureDetails(error){
 export function sourceError(error){
   const upstream=Number(error?.body?.code??error?.code??error?.status);
   if(upstream===301||upstream===302)return new MusicError('网易云登录已过期，请重新连接。',401,'login_required');
+  if(upstream===-462){
+    const details=failureDetails(error);
+    if(details.reason==='verification'||(details.verifyType===40&&details.hasVerificationURL))return new MusicError('网易云要求额外安全验证，当前网页暂不支持完成该验证。可先使用环境音。',403,'source_verification');
+  }
   if(upstream===-460||upstream===-462)return new MusicError('网易云暂时限制了这次请求，请稍后再试。',429,'source_restricted');
   if(upstream===429)return new MusicError('网易云请求过于频繁，请稍后再试。',429,'rate_limit');
   if(upstream===401||upstream===403)return new MusicError('网易云未允许这次访问，请在网易云 App 中确认账号状态。',403,'source_denied');
