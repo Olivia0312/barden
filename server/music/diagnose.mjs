@@ -1,0 +1,39 @@
+// Manual, account-free diagnostic. Run each case in a fresh process so upstream
+// module-global cookies cannot cross-contaminate the comparison. Never scan its QR.
+import {randomBytes} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {loadProtocol,NeteaseSource} from './source.mjs';
+
+export async function diagnoseMusic(protocol,variant,{emit=()=>{},wait=ms=>new Promise(r=>setTimeout(r,ms))}={}){
+  if(!['baseline','coherent'].includes(variant))throw new Error('Unknown diagnostic case');
+  const identity={os:'pc',osver:'Microsoft-Windows-10-Professional-build-19045-64bit',appver:'3.1.29.205117',channel:'netease',deviceId:randomBytes(26).toString('hex').toUpperCase()};
+  const ua='Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.29.205117';
+  const wrapped={...protocol,request:(path,data,options)=>{
+    // Keep the actual network exit unchanged: no proxy or claimed IP headers.
+    if(variant==='coherent')options={...options,cookie:{...options.cookie,...identity},ua:options.crypto==='eapi'?ua:options.ua};
+    return protocol.request(path,data,options);
+  }};
+  const source=new NeteaseSource(wrapped,{onFailure:event=>emit({variant,...event})});
+  try{
+    const qr=await source.qr();emit({variant,stage:'qr',upstream:200});
+    await wait(2500);
+    const code=await source.check(qr.key);emit({variant,stage:'confirm',upstream:code});
+    return code;
+  }catch{return null;}
+  finally{source.close();}
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  // Upstream prints raw errors to console directly; suppress them before loading.
+  console.log=console.warn=console.error=console.debug=()=>{};
+  const variant=process.argv[2];
+  if(!['baseline','coherent'].includes(variant)){
+    process.stderr.write('Usage: node server/music/diagnose.mjs baseline|coherent\n');process.exit(2);
+  }
+  const timeout=setTimeout(()=>{process.stdout.write(JSON.stringify({service:'netease-probe',variant,stage:'timeout'})+'\n');process.exit(1);},45000);
+  try{
+    const protocol=await loadProtocol();
+    await diagnoseMusic(protocol,variant,{emit:event=>process.stdout.write(JSON.stringify({service:'netease-probe',...event})+'\n')});
+  }catch{process.stdout.write(JSON.stringify({service:'netease-probe',variant,stage:'setup_failed'})+'\n');process.exitCode=1;}
+  finally{clearTimeout(timeout);}
+}

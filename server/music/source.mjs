@@ -22,6 +22,25 @@ export async function loadProtocol(){
 export class MusicError extends Error{
   constructor(message,status=502,code='source_unavailable'){super(message);this.status=status;this.code=code;}
 }
+// An allowlist, not a dump of the upstream response: verification URLs, tokens,
+// request IDs, messages and cookies can contain account or session information.
+export function failureDetails(error){
+  const body=error?.body||{},data=body.data||{},details={};
+  for(const key of ['actionCode','verifyType','verifyId']){
+    const value=data[key];
+    if((typeof value==='number'||typeof value==='string')&&/^\d{1,10}$/.test(String(value)))details[key]=Number(value);
+  }
+  if(Array.isArray(data.frontRuleIds))details.ruleIds=data.frontRuleIds.filter(v=>/^\d{1,10}$/.test(String(v))).slice(0,8).map(Number);
+  if(data.verifyUrl)details.hasVerificationURL=true;
+  const message=String(data.blockText||body.message||body.msg||'');
+  if(/绑定手机/.test(message))details.reason='phone_binding';
+  else if(/验证|验证码/.test(message))details.reason='verification';
+  else if(/环境.*(?:异常|风险)|(?:异常|风险).*环境/.test(message))details.reason='environment';
+  else if(/频繁/.test(message))details.reason='rate_limit';
+  else if(/拥挤/.test(message))details.reason='congestion';
+  else if(message)details.reason='other';
+  return details;
+}
 export function sourceError(error){
   const upstream=Number(error?.body?.code??error?.code??error?.status);
   if(upstream===301||upstream===302)return new MusicError('网易云登录已过期，请重新连接。',401,'login_required');
@@ -50,9 +69,8 @@ export class NeteaseSource{
   constructor(protocol,{onFailure=()=>{}}={}){this.protocol=protocol;this.cookie={};this.user=null;this.onFailure=onFailure;}
   failure(path,error){
     const mapped=sourceError(error),upstream=Number(error?.body?.code??error?.code??error?.status);
-    // Only fixed operation names and numeric codes reach the log; never log
-    // upstream messages, cookies, QR keys, account IDs or request objects.
-    try{this.onFailure({stage:stages.get(path)||'unknown',code:mapped.code,upstream:Number.isFinite(upstream)?upstream:null});}catch{}
+    // Only allowlisted diagnostic fields reach logs, never raw upstream data.
+    try{this.onFailure({stage:stages.get(path)||'unknown',code:mapped.code,upstream:Number.isFinite(upstream)?upstream:null,...failureDetails(error)});}catch{}
     return mapped;
   }
   async call(path,data={},crypto='eapi'){
