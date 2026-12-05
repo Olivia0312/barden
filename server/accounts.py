@@ -285,7 +285,7 @@ class AccountHandler(Handler):
         self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
 
     def music_proxy(self, path, mutation):
-        if path.rsplit('/',1)[-1] not in ['status','verify','qr','check','disconnect','playlists','tracks','play']:
+        if path.rsplit('/',1)[-1] not in ['status','verify','qr','check','resume-verification','disconnect','playlists','tracks','play']:
             raise SourceError('找不到此功能。',404,'not_found')
         with self.server.session_lock:
             item=self.server.music_sessions.setdefault(self.owner,{'lock':threading.Lock(),'cookie':''})

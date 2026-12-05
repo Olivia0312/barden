@@ -62,6 +62,27 @@ class AccountTests(unittest.TestCase):
         self.assertIsNone(b.get(self.base+'/api/study/previous').json()['previous'])
         result=a.post(self.base+'/api/study/restore',json={'revision':1,'state':state('stale')});self.assertEqual(result.status_code,409)
         self.assertEqual(a.get(self.base+'/api/study').json()['state']['books'][0]['title'],'restored')
+
+    def test_music_verification_cookie_on_error_is_private_to_account(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        a=self.client('music-a@example.test');b=self.client('music-b@example.test')
+        calls=[]
+        def upstream(method,url,**options):
+            action=url.rsplit('/',1)[-1];cookie=options['headers']['Cookie'];calls.append((action,cookie))
+            jar=requests.cookies.RequestsCookieJar()
+            if action=='qr':
+                jar.set('barden_music','private-music-session')
+                return SimpleNamespace(status_code=403,cookies=jar,json=lambda:{'code':'source_verification','verification':{'url':'https://st.music.163.com/encrypt-pages?verifyToken=fixture'}})
+            return SimpleNamespace(status_code=200,cookies=jar,json=lambda:{'connected':False,'verification':{'expiresAt':123} if cookie else None})
+        with patch('accounts.requests.request',side_effect=upstream):
+            first=a.post(self.base+'/api/music/qr',json={})
+            self.assertEqual(first.status_code,403)
+            self.assertNotIn('barden_music',first.headers.get('Set-Cookie',''))
+            self.assertIsNotNone(a.get(self.base+'/api/music/status').json()['verification'])
+            self.assertIsNone(b.get(self.base+'/api/music/status').json()['verification'])
+            self.assertEqual(a.post(self.base+'/api/music/resume-verification',json={}).status_code,200)
+        self.assertEqual(calls,[('qr',''),('status','barden_music=private-music-session'),('status',''),('resume-verification','barden_music=private-music-session')])
     def test_frontend_origin_through_explicit_backend_host(self):
         self.server.public_origin='https://barden.example.test'
         self.server.hosts.add('api.example.test')

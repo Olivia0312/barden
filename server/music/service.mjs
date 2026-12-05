@@ -27,9 +27,9 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
       const cookie=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
       session=sessions.get(cookie);if(session)session.touched=now;
       const action=path.slice('/api/music/'.length);
-      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,pending:!!session?.authorizedUntil&&session.authorizedUntil>now,user:session?.user||null,provider:'网易云音乐'});return;}
+      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,pending:!!session?.authorizedUntil&&session.authorizedUntil>now,user:session?.user||null,verification:session?.active?await session.source.verificationView?.()||null:null,provider:'网易云音乐'});return;}
       if(req.method!=='POST'||req.headers['x-barden-request']!=='1'||!origin)throw new MusicError('请求无效，请刷新重试。',403,'csrf');
-      if(!['verify','qr','check','disconnect','playlists','tracks','play'].includes(action))throw new MusicError('找不到此功能。',404,'not_found');
+      if(!['verify','qr','check','resume-verification','disconnect','playlists','tracks','play'].includes(action))throw new MusicError('找不到此功能。',404,'not_found');
       if(req.headers['content-type']?.split(';')[0]!=='application/json')throw new MusicError('请求格式不正确。',400,'input');
       let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4096)throw new MusicError('请求过大。',413,'input');}
       let data;try{data=JSON.parse(raw||'{}');}catch{throw new MusicError('请求格式不正确。',400,'input');}
@@ -42,22 +42,49 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
         if(session?.user)throw new MusicError('已连接网易云，请先断开再更换账号。',409,'connected');
         if(session){session.active=false;session.source.close();sessions.delete(cookie);}
         const source=await factory(),id=token();session={source,active:true,touched:now,busy:true,user:null,playlists:new Set(),songs:new Set(),qr:null};sessions.set(id,session);
-        try{const qr=await source.qr();if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');session.qr={key:qr.key,expires:Date.now()+180000};send({image:qr.image,status:'waiting',expiresIn:180},200,id);}
-        catch(error){sessions.delete(id);source.close();throw error;}finally{session.busy=false;}return;
+        try{const qr=await source.qr();if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');session.qr={key:qr.key,image:qr.image,expires:Date.now()+180000};send({image:qr.image,status:'waiting',expiresIn:180},200,id);}
+        catch(error){
+          const verification=session.active?await source.verificationView?.():null;
+          if(error.code==='source_verification'&&verification){send({error:error.message,code:error.code,pending:false,verification},error.status,id);return;}
+          sessions.delete(id);source.close();throw error;
+        }finally{session.busy=false;}return;
       }
       if(!session)throw new MusicError('请先连接网易云账号。',401,'login_required');
       if(session.busy)throw new MusicError('上一项请求还未完成，请稍候。',409,'busy');session.busy=true;
       try{
-        let output;
-        if(action==='check'){
+        let output,resumed;
+        if(action==='resume-verification'){
+          if(session.lastResume&&now-session.lastResume<2500)throw new MusicError('正在确认验证结果，请稍候。',429,'rate_limit');
+          session.lastResume=now;
+          if(!session.source.resumeVerification)throw new MusicError('验证已过期，请重新连接。',410,'verification_expired');
+          resumed=await session.source.resumeVerification();
+          if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');
+          if(resumed.stage==='qr'){
+            session.qr={key:resumed.key,image:resumed.image,expires:Date.now()+180000};
+            send({image:resumed.image,status:'waiting',expiresIn:180});return;
+          }
+          if(resumed.stage==='profile'){
+            session.user=resumed.user;session.authorizedUntil=0;send({connected:true,user:session.user});return;
+          }
           if(session.user){send({connected:true,user:session.user});return;}
+          if(resumed.stage!=='confirm')throw new MusicError('请重新连接网易云账号。',401,'login_required');
+          // If the original login QR expired while the user was verifying,
+          // request a new QR with the same cookies, never a new source/session.
+          if(resumed.code===800||([801,802].includes(resumed.code)&&(!session.qr||Date.now()>session.qr.expires))){
+            const fresh=await session.source.qr();if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');session.qr={key:fresh.key,image:fresh.image,expires:Date.now()+180000};
+            send({image:fresh.image,status:'waiting',expiresIn:180});return;
+          }
+        }
+        if(action==='check'||action==='resume-verification'){
+          if(session.user){send({connected:true,user:session.user});return;}
+          if(!resumed&&await session.source.verificationView?.())throw new MusicError('请先完成网易云安全验证，再回来继续连接。',403,'source_verification');
           if(session.authorizedUntil&&Date.now()>session.authorizedUntil){session.authorizedUntil=0;session.source.close();send({status:'expired'});return;}
           if(!session.authorizedUntil){
-            if(!session.qr||Date.now()>session.qr.expires){send({status:'expired'});return;}
-            const code=await session.source.check(session.qr.key);
+            if(!resumed&&(!session.qr||Date.now()>session.qr.expires)){send({status:'expired'});return;}
+            const code=resumed?.code??await session.source.check(session.qr.key);
             if(code===803){session.authorizedUntil=Date.now()+5*60*1000;session.qr=null;}
             else if(code===800){session.qr=null;output={status:'expired'};}
-            else if(code===801||code===802)output={status:code===802?'confirm':'waiting'};
+            else if(code===801||code===802)output={status:code===802?'confirm':'waiting',...(resumed?{image:session.qr.image}:{})};
             else throw new MusicError('暂时无法确认登录状态，请重试。');
           }
           // A confirmed QR is single-use. Retrying profile loading must retain
@@ -74,7 +101,7 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
         }
         if(!session.active)throw new MusicError('连接已断开。',401,'login_required');send(output);
       }finally{session.busy=false;}
-    }catch(error){if(error.status===401&&session){session.user=null;session.authorizedUntil=0;session.source.close();}send({error:error instanceof MusicError?error.message:'音乐连接暂时不可用，请稍后重试。',code:error.code||'internal',pending:!!session?.authorizedUntil&&session.authorizedUntil>Date.now()},error.status||502);}
+    }catch(error){if(error.status===401&&session){session.user=null;session.authorizedUntil=0;session.source.close();}send({error:error instanceof MusicError?error.message:'音乐连接暂时不可用，请稍后重试。',code:error.code||'internal',pending:!!session?.authorizedUntil&&session.authorizedUntil>Date.now(),verification:session?.active?await session.source.verificationView?.()||null:null},error.status||502);}
   });
   server.requestTimeout=25000;server.headersTimeout=10000;
   server.on('close',()=>{for(const s of sessions.values()){s.active=false;s.source.close();}sessions.clear();});

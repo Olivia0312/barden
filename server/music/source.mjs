@@ -2,6 +2,7 @@ import {createRequire} from 'node:module';
 import {mkdtempSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
+import {verificationURL} from './verification.mjs';
 
 // Upstream protocol implementation is pinned. Only the operations below are exposed.
 // Do not launch its public router, load environment cookies or enable unblock routes.
@@ -46,7 +47,7 @@ export function sourceError(error){
   if(upstream===301||upstream===302)return new MusicError('网易云登录已过期，请重新连接。',401,'login_required');
   if(upstream===-462){
     const details=failureDetails(error);
-    if(details.reason==='verification'||(details.verifyType===40&&details.hasVerificationURL))return new MusicError('网易云要求额外安全验证，当前网页暂不支持完成该验证。可先使用环境音。',403,'source_verification');
+    if(details.reason==='verification'||(details.verifyType===40&&details.hasVerificationURL))return new MusicError('请先完成网易云安全验证，再回来继续连接。',403,'source_verification');
   }
   if(upstream===-460||upstream===-462)return new MusicError('网易云暂时限制了这次请求，请稍后再试。',429,'source_restricted');
   if(upstream===429)return new MusicError('网易云请求过于频繁，请稍后再试。',429,'rate_limit');
@@ -70,26 +71,55 @@ export function mediaURL(value,kind='cover'){
 }
 export function songView(song){return {id:String(song.id),name:String(song.name||'未命名歌曲').slice(0,160),artist:(song.ar||song.artists||[]).map(a=>a.name).join(' / ').slice(0,240),cover:mediaURL(song.al?.picUrl||song.album?.picUrl),duration:Math.round(Number(song.dt||song.duration||0)/1000)};}
 export class NeteaseSource{
-  constructor(protocol,{onFailure=()=>{}}={}){this.protocol=protocol;this.cookie={};this.user=null;this.onFailure=onFailure;}
-  failure(path,error){
+  constructor(protocol,{onFailure=()=>{}}={}){this.protocol=protocol;this.cookie={};this.user=null;this.verification=null;this.onFailure=onFailure;}
+  failure(path,error,retry){
     const mapped=sourceError(error),upstream=Number(error?.body?.code??error?.code??error?.status);
+    if(mapped.code==='source_verification'){
+      const url=verificationURL(error?.body?.data);
+      this.verification=url&&retry?{url,expiresAt:Date.now()+10*60*1000,retry,image:''}:null;
+      if(!this.verification)mapped.message='网易云要求安全验证，但没有返回可用的验证入口。请稍后重新连接。';
+    }
     // Only allowlisted diagnostic fields reach logs, never raw upstream data.
     try{this.onFailure({stage:stages.get(path)||'unknown',code:mapped.code,upstream:Number.isFinite(upstream)?upstream:null,...failureDetails(error)});}catch{}
     return mapped;
   }
   async call(path,data={},crypto='eapi'){
+    if(this.closed)throw new MusicError('连接已取消。',409,'cancelled');
+    const retry={path,data:structuredClone(data),crypto};
     let result;
     try{result=await this.protocol.request(path,data,{crypto,cookie:{...this.cookie},timeout:15000});}
-    catch(error){throw this.failure(path,error);}
-    for(const raw of result.cookie||[]){const pair=raw.split(';')[0],at=pair.indexOf('=');if(at>0){this.cookie[pair.slice(0,at)]=pair.slice(at+1);}}
+    catch(error){if(this.closed)throw new MusicError('连接已取消。',409,'cancelled');this.rememberCookies(error?.cookie);throw this.failure(path,error,retry);}
+    if(this.closed)throw new MusicError('连接已取消。',409,'cancelled');
+    this.rememberCookies(result.cookie);
     const body=result.body||{};
     const code=Number(body.code),valid=code===200||(path==='/api/login/qrcode/client/login'&&[800,801,802,803].includes(code));
-    if(!valid)throw this.failure(path,{body});
+    if(!valid)throw this.failure(path,{body},retry);
     return body;
   }
-  async qr(){const result=await this.call('/api/login/qrcode/unikey',{type:3});const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}
+  rememberCookies(cookies){for(const raw of Array.isArray(cookies)?cookies:[]){if(typeof raw!=='string')continue;const pair=raw.split(';')[0],at=pair.indexOf('=');if(at>0)this.cookie[pair.slice(0,at)]=pair.slice(at+1);}}
+  async verificationView(){
+    const challenge=this.verification;if(!challenge)return null;
+    if(Date.now()>=challenge.expiresAt)return {expired:true};
+    if(!challenge.image){try{challenge.image=await this.protocol.qr.toDataURL(challenge.url,{width:280,margin:2,errorCorrectionLevel:'M'});}catch{}}
+    if(this.verification!==challenge)return null;
+    return Date.now()>=challenge.expiresAt?{expired:true}:{url:challenge.url,image:challenge.image,expiresAt:challenge.expiresAt};
+  }
+  async resumeVerification(){
+    const challenge=this.verification;
+    if(!challenge||Date.now()>=challenge.expiresAt)throw new MusicError('安全验证已过期，请重新连接。',410,'verification_expired');
+    const {path,data,crypto}=challenge.retry;
+    const body=await this.call(path,structuredClone(data),crypto);
+    if(this.verification===challenge)this.verification=null;
+    const result={stage:stages.get(path),code:Number(body.code)};
+    if(result.stage==='qr')Object.assign(result,await this.qrResult(body));
+    if(result.stage==='profile')result.user=this.profileResult(body);
+    return result;
+  }
+  async qrResult(result){const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}
+  async qr(){return this.qrResult(await this.call('/api/login/qrcode/unikey',{type:3}));}
   async check(key){const result=await this.call('/api/login/qrcode/client/login',{key,type:3});return Number(result.code);}
-  async profile(){const result=await this.call('/api/w/nuser/account/get',{},'weapi');if(!result.profile?.userId)throw new MusicError('网易云登录已过期，请重新连接。',401,'login_required');this.user={id:String(result.profile.userId),name:String(result.profile.nickname||'网易云用户').slice(0,80)};return this.user;}
+  profileResult(result){if(!result.profile?.userId)throw new MusicError('网易云登录已过期，请重新连接。',401,'login_required');this.user={id:String(result.profile.userId),name:String(result.profile.nickname||'网易云用户').slice(0,80)};return this.user;}
+  async profile(){return this.profileResult(await this.call('/api/w/nuser/account/get',{},'weapi'));}
   async playlists(offset){const result=await this.call('/api/user/playlist',{uid:this.user.id,limit:30,offset,includeVideo:false},'weapi');return {items:(result.playlist||[]).map(p=>({id:String(p.id),name:String(p.name||'歌单').slice(0,160),cover:mediaURL(p.coverImgUrl),count:Number(p.trackCount)||0})),more:!!result.more};}
   async tracks(id,offset){
     const result=await this.call('/api/v6/playlist/detail',{id,n:100000,s:0},'weapi');
@@ -108,5 +138,5 @@ export class NeteaseSource{
     const url=mediaURL(item?.url,'audio');if(!url)throw new MusicError('这首歌暂时无法播放，可能需要会员、购买或受地区限制。',403,'unavailable');
     return {url,expiresIn:Number(item.expi)||1200};
   }
-  close(){this.cookie={};this.user=null;}
+  close(){this.closed=true;this.cookie={};this.user=null;this.verification=null;}
 }
