@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';
 import {mkdtempSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
-import {verificationURL} from './verification.mjs';
+import {verificationURL,accountVerificationURL} from './verification.mjs';
 
 // Upstream protocol implementation is pinned. Only the operations below are exposed.
 // Do not launch its public router, load environment cookies or enable unblock routes.
@@ -83,7 +83,13 @@ export class NeteaseSource{
     let mapped=sourceError(error);const upstream=Number(error?.body?.code??error?.code??error?.status);
     if(stages.get(path)==='sms-login'&&[400,501,502,503,505,509].includes(upstream)&&!['source_timeout','source_network'].includes(mapped.code))mapped=new MusicError('验证码不正确或已失效，请检查后重试。',400,'sms_invalid');
     if(mapped.code==='sms_invalid')this.verification=null;
-    if(mapped.code==='source_verification'){
+    if(stages.get(path)==='sms-login'&&upstream===10004){
+      const url=accountVerificationURL(error?.body?.redirectUrl);
+      this.verification=url&&retry?{url,kind:'account',expiresAt:Date.now()+10*60*1000,retry,image:''}:null;
+      mapped=this.verification
+        ?new MusicError('网易云要求额外的账号安全验证，请通过下方官方入口完成。',403,'source_verification')
+        :new MusicError('网易云拒绝了这次验证码登录（10004），且未提供可用的验证入口。请先在网易云官方 App 检查账号状态，暂勿重复获取验证码。',403,'source_login_restricted');
+    }else if(mapped.code==='source_verification'){
       const url=verificationURL(error?.body?.data);
       this.verification=url&&retry?{url,expiresAt:Date.now()+10*60*1000,retry,image:''}:null;
       if(!this.verification)mapped.message='网易云要求安全验证，但没有返回可用的验证入口。请稍后重新连接。';
@@ -112,7 +118,7 @@ export class NeteaseSource{
     if(Date.now()>=challenge.expiresAt){this.verification={expiresAt:challenge.expiresAt};return {expired:true};}
     if(!challenge.image){try{challenge.image=await this.protocol.qr.toDataURL(challenge.url,{width:280,margin:2,errorCorrectionLevel:'M'});}catch{}}
     if(this.verification!==challenge)return null;
-    return Date.now()>=challenge.expiresAt?{expired:true}:{url:challenge.url,image:challenge.image,expiresAt:challenge.expiresAt};
+    return Date.now()>=challenge.expiresAt?{expired:true}:{url:challenge.url,image:challenge.image,expiresAt:challenge.expiresAt,...(challenge.kind?{kind:challenge.kind}:{})};
   }
   async resumeVerification(){
     const challenge=this.verification;

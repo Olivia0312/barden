@@ -20,13 +20,15 @@ let smsInvalid=true,smsRestricted=false;
 let pending=false,connected=false,blocked=true,phase='confirm',verification=null;
 const challenge={url:'https://st.music.163.com/encrypt-pages?verifyToken=fixture',image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',expiresAt:Date.now()+600000};
 if(process.env.BARDEN_MUSIC_SCREENSHOT){const {default:qr}=await import('../server/music/node_modules/qrcode/lib/index.js');challenge.image=await qr.toDataURL(challenge.url,{width:280,margin:2});}
+const accountChallenge={...challenge,kind:'account',url:'https://st.music.163.com/st/user-new/phoneReuse/index.html?sign=fixture%2bsign'};
+if(process.env.BARDEN_ACCOUNT_VERIFICATION_SCREENSHOT){const {default:qr}=await import('../server/music/node_modules/qrcode/lib/index.js');accountChallenge.image=await qr.toDataURL(accountChallenge.url,{width:280,margin:2});}
 page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/api/music/**',async route=>{
   const action=new URL(route.request().url()).pathname.split('/').at(-1);calls.push(action);
   let status=200,body={};const user={id:'1',name:'测试读者'};
   if(action==='disconnect'){connected=false;pending=false;verification=null;}
   if(action==='sms-send')body={sent:true,acknowledgement:'accepted',retryAfter:60};
-  if(action==='sms-login'){if(smsRestricted){status=403;verification=challenge;body={code:'source_verification',verification,error:'请先完成网易云安全验证，再回来继续连接。'};}else if(smsInvalid){status=400;body={code:'sms_invalid',error:'验证码不正确或已失效，请检查后重试。'};}else{connected=true;body={connected:true,user};}}
+  if(action==='sms-login'){if(smsRestricted==='missing'){status=403;verification=null;body={code:'source_login_restricted',verification,error:'网易云拒绝了这次验证码登录（10004），且未提供可用的验证入口。'};}else if(smsRestricted){status=403;verification=smsRestricted==='account'?accountChallenge:challenge;body={code:'source_verification',verification,error:'请先完成网易云安全验证，再回来继续连接。'};}else if(smsInvalid){status=400;body={code:'sms_invalid',error:'验证码不正确或已失效，请检查后重试。'};}else{connected=true;body={connected:true,user};}}
   if(action==='status')body={connected,pending,verification,user:connected?user:null};
   if(action==='qr')body={image:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',status:'waiting'};
   if(action==='check'){
@@ -141,6 +143,40 @@ try{
   await page.getByRole('button',{name:'已完成，继续连接',exact:true}).click();
   await page.getByRole('button',{name:/自己的歌单/}).waitFor();
   assert.equal(calls.filter(c=>c==='sms-send').length,2,'Verification resumes without resending');
+  connected=false;verification=null;smsRestricted='account';
+  await page.evaluate(()=>{window.library.destroy();window.mount();});
+  await page.getByLabel('手机号',{exact:true}).fill('13800000000');
+  await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+  await page.getByText('网易云已受理，请留意短信',{exact:true}).waitFor();
+  await page.getByLabel('短信验证码',{exact:true}).fill('123456');
+  await page.getByRole('button',{name:'登录并连接',exact:true}).click();
+  await page.getByRole('heading',{name:'账号安全验证',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'打开网易云验证页 ↗'}).getAttribute('href'),accountChallenge.url);
+  assert.equal(await page.locator('input').count(),0,'Do not ask for another code while verification is pending');
+  await page.evaluate(()=>{window.library.destroy();window.mount();});
+  await page.getByRole('heading',{name:'账号安全验证',exact:true}).waitFor();
+  for(const width of [320,390,430]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Account verification fits '+width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  if(process.env.BARDEN_ACCOUNT_VERIFICATION_SCREENSHOT)await page.screenshot({path:process.env.BARDEN_ACCOUNT_VERIFICATION_SCREENSHOT,fullPage:true});
+  await page.getByRole('button',{name:'已完成，继续连接',exact:true}).click();
+  await page.getByRole('button',{name:/自己的歌单/}).waitFor();
+  assert.equal(calls.filter(c=>c==='sms-send').length,3,'Account verification resumes without resending');
+  connected=false;verification=null;smsRestricted='missing';
+  await page.evaluate(()=>{window.library.destroy();window.mount();});
+  await page.getByLabel('手机号',{exact:true}).fill('13800000000');
+  await page.getByRole('button',{name:'获取验证码',exact:true}).click();
+  await page.getByText('网易云已受理，请留意短信',{exact:true}).waitFor();
+  await page.getByLabel('短信验证码',{exact:true}).fill('123456');
+  await page.getByRole('button',{name:'登录并连接',exact:true}).click();
+  await page.getByRole('heading',{name:'暂时无法登录',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'打开网易云验证页 ↗'}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'登录并连接',exact:true}).count(),0);
+  await page.getByRole('button',{name:'返回登录',exact:true}).click();
+  await page.getByRole('heading',{name:'手机号登录',exact:true}).waitFor();
+  assert.equal(calls.filter(c=>c==='sms-send').length,4,'Returning to login never sends an SMS');
   assert.deepEqual(errors,[]);
   console.log('PASS restricted polling pauses; profile recovery and verification survive reopening; completion is checked upstream; expired and untrusted verification links are not exposed');
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

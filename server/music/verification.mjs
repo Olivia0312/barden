@@ -16,3 +16,15 @@ export function verificationURL(data){
     return url.href;
   }catch{return '';}
 }
+
+// Login code 10004 uses a different official account-verification page.
+// Keep its signed query unchanged; only expose this exact HTTPS route to its
+// session owner. Never visit it on the server or infer that verification passed.
+export function accountVerificationURL(value){
+  if(typeof value!=='string'||value.length>8192||/[\x00-\x20\x7f\\]/.test(value))return '';
+  try{
+    const url=new URL(value);
+    if(url.protocol!=='https:'||url.hostname!=='st.music.163.com'||url.pathname!=='/st/user-new/phoneReuse/index.html'||url.port||url.username||url.password||url.hash)return '';
+    return value;
+  }catch{return '';}
+}

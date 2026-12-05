@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verificationURL} from '../server/music/verification.mjs';
+import {verificationURL,accountVerificationURL} from '../server/music/verification.mjs';
 import {NeteaseSource} from '../server/music/source.mjs';
 import {createMusicServer} from '../server/music/service.mjs';
 
@@ -8,6 +8,12 @@ const challenge=()=>({verifyUrl:'https://st.music.163.com/encrypt-pages',verifyT
 const restricted=()=>({body:{code:-462,data:challenge()},cookie:['NMTID=private-marker; Path=/']});
 const png='data:image/png;base64,ZmFrZQ==';
 const qr={toDataURL:async()=>png};
+
+test('account verification preserves the signed URL and permits only the exact official route',()=>{
+  const url='https://st.music.163.com/st/user-new/phoneReuse/index.html?scene=fixture&sign=a%2bb%2F%3d';
+  assert.equal(accountVerificationURL(url),url);
+  for(const value of [null,{},url.replace('https:','http:'),url.replace('st.music.163.com','st.music.163.com.evil.invalid'),url.replace('st.music.163.com','user:pass@st.music.163.com'),url.replace('st.music.163.com','st.music.163.com:444'),url.replace('index.html','another.html'),url+'#redirect',url+'\n',url+'x'.repeat(8192)])assert.equal(accountVerificationURL(value),'');
+});
 
 test('verification permits only the known official route and preserves upstream challenge fields',()=>{
   const url=new URL(verificationURL(challenge()));

@@ -113,3 +113,44 @@ test('successful SMS auth retries profile without consuming the code again',asyn
   assert.equal((await app.request('check')).body.connected,true);
   assert.equal(app.calls.filter(c=>c.path.endsWith('/cellphone')).length,1);
 });
+
+test('login 10004 exposes only an official account challenge to its owner and resumes the same session',async t=>{
+  const url='https://st.music.163.com/st/user-new/phoneReuse/index.html?scene=fixture&sign=private%2bsign';
+  let blocked=true;const now=Date.now;
+  const app=await setup(t,async(path,data,options)=>{
+    if(path.endsWith('/sent/v1'))return {body:{code:200,data:true},cookie:['NMTID=private-marker']};
+    assert.equal(options.cookie.NMTID,'private-marker');assert.equal(data.captcha,captcha);
+    if(blocked)throw {body:{code:10004,redirectUrl:url,message:'private '+phone+captcha},cookie:['NMTID=private-marker']};
+    return {body:{code:200,profile:{userId:11,nickname:'读者'}}};
+  });
+  await app.request('sms-send',{phone});const failure=await app.request('sms-login',{phone,captcha});
+  assert.equal(failure.status,403);assert.equal(failure.body.code,'source_verification');
+  assert.equal(failure.body.verification.kind,'account');assert.equal(failure.body.verification.url,url);
+  assert.equal(failure.headers.get('cache-control'),'no-store');assert.equal(failure.body.connected,undefined);
+  assert.equal((await app.request('status',{},true)).body.verification,null);
+  assert.equal((await app.request('resume-verification',{},true)).status,401);
+  assert.equal(app.calls.length,2,'No automatic login retry or extra SMS');
+  assert.equal((await app.request('status')).body.verification.url,url);
+  assert.equal((await app.request('resume-verification',{verified:true})).body.code,'source_verification','Client cannot claim authorization');
+  try{
+    Date.now=()=>now()+3000;blocked=false;
+    assert.deepEqual((await app.request('resume-verification')).body,{connected:true,user:{id:'11',name:'读者'}});
+  }finally{Date.now=now;}
+  assert.equal((await app.request('status')).body.verification,null);
+  assert.equal(app.calls.filter(c=>c.path.endsWith('/sent/v1')).length,1);
+  for(const privateValue of [phone,captcha,url,'private'])assert.ok(!JSON.stringify(app.events).includes(privateValue));
+  assert.equal(app.events[0].upstream,10004);
+});
+
+test('10004 without a trusted account URL is a login refusal, not a wrong-code error or a retry loop',async()=>{
+  for(const redirectUrl of [undefined,'https://evil.invalid/verify','https://st.music.163.com/unknown']){
+    let calls=0;const source=new NeteaseSource({request:async()=>{calls++;return {body:{code:10004,redirectUrl,message:'private-response'}};}});
+    // A new refusal must not leave an obsolete slider challenge visible.
+    source.verification={url:'https://st.music.163.com/encrypt-pages?old',retry:{},expiresAt:Date.now()+60000};
+    await assert.rejects(source.loginSMS({phone,countrycode:'86',captcha}),error=>error.code==='source_login_restricted'&&error.status===403&&!error.message.includes('private-response'));
+    assert.equal(await source.verificationView(),null);assert.equal(calls,1);
+  }
+  const source=new NeteaseSource({request:async()=>({body:{code:10004,redirectUrl:'https://st.music.163.com/st/user-new/phoneReuse/index.html'}})});
+  await assert.rejects(source.profile(),{code:'source_unavailable'});
+  assert.equal(await source.verificationView(),null,'Do not reinterpret unrelated endpoint codes');
+});

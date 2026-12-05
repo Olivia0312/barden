@@ -7,11 +7,13 @@ export const newMusicLibrary=()=>({user:null,playlists:[],playlist:null,tracks:[
 function verificationView(value){
   if(value?.expired)return {expired:true};
   try{
+    if(typeof value.url!=='string'||value.url.length>8192||/[\x00-\x20\x7f\\]/.test(value.url))return null;
     const url=new URL(value.url);
-    if(url.protocol!=='https:'||url.hostname!=='st.music.163.com'||url.pathname!=='/encrypt-pages'||url.port||url.username||url.password)return null;
+    const kind=url.pathname==='/st/user-new/phoneReuse/index.html'?'account':'challenge';
+    if(url.protocol!=='https:'||url.hostname!=='st.music.163.com'||!['/encrypt-pages','/st/user-new/phoneReuse/index.html'].includes(url.pathname)||url.port||url.username||url.password||url.hash)return null;
     const expiresAt=Number(value.expiresAt);if(!Number.isFinite(expiresAt))return null;
     if(expiresAt<=Date.now())return {expired:true};
-    return {url:url.href,expiresAt,image:/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value.image||'')?value.image:''};
+    return {url:value.url,kind,expiresAt,image:/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value.image||'')?value.image:''};
   }catch{return null;}
 }
 export function mountMusicLibrary(root,{model,audio,onNotice}){
@@ -29,9 +31,10 @@ export function mountMusicLibrary(root,{model,audio,onNotice}){
     const disabled=busy?'disabled':'';
     if(verification){
       if(verification.expired||Date.now()>=verification.expiresAt)return '<h3>验证已过期</h3><p>重新连接，获取新的验证入口。</p>'+button('connect','重新连接','class="pill-btn strong" '+disabled);
-      return '<h3>安全验证</h3><p>用网易云音乐 App 扫描下方二维码，<br>完成验证后回到这里。</p>'+(verification.image?'<img class="ncm-qr" src="'+esc(verification.image)+'" alt="网易云安全验证二维码">':'')+'<div class="ncm-verification-actions"><a class="pill-btn" href="'+esc(verification.url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">打开网易云验证页 ↗</a>'+button('resume-verification',busy?'正在确认…':'已完成，继续连接','class="pill-btn strong" '+disabled)+(verification.image?'<a class="ncm-save-qr" href="'+esc(verification.image)+'" download="netease-verification.png">保存二维码</a>':'')+'</div>';
+      return '<h3>'+(verification.kind==='account'?'账号安全验证':'安全验证')+'</h3><p>'+(verification.kind==='account'?'在网易云官方页面按提示确认账号。<br>也可用网易云 App 扫描下方二维码。':'用网易云音乐 App 扫描下方二维码，<br>完成验证后回到这里。')+'</p>'+(verification.image?'<img class="ncm-qr" src="'+esc(verification.image)+'" alt="网易云安全验证二维码">':'')+'<div class="ncm-verification-actions"><a class="pill-btn" href="'+esc(verification.url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">打开网易云验证页 ↗</a>'+button('resume-verification',busy?'正在确认…':'已完成，继续连接','class="pill-btn strong" '+disabled)+(verification.image?'<a class="ncm-save-qr" href="'+esc(verification.image)+'" download="netease-verification.png">保存二维码</a>':'')+'</div>';
     }
     if(failureCode==='source_verification')return '<h3>需要安全验证</h3><p>暂未获取到可用的验证入口。</p>'+button('connect','重新连接','class="pill-btn strong" '+disabled);
+    if(failureCode==='source_login_restricted')return '<h3>暂时无法登录</h3><p>这次登录未获网易云允许，<br>重复发送短信不能确认问题已解决。</p>'+button('connect','返回登录','class="pill-btn" '+disabled);
     if(pending)return '<span class="ncm-record" aria-hidden="true">♫</span><h3>'+ (loginMode==='sms'?'登录已确认':'扫码已确认') +'</h3><p>账号资料尚未载入，可稍后继续连接。</p>'+button('retry','继续连接','class="pill-btn strong" '+disabled);
     if(loginMode==='sms')return smsForm();
     if(qr&&failureCode==='source_restricted')return '<span class="ncm-record" aria-hidden="true">♫</span><h3>暂时无法连接</h3>'+button('retry','重试连接','class="pill-btn strong" '+disabled);
