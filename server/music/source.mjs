@@ -23,6 +23,12 @@ export async function loadProtocol(){
 export class MusicError extends Error{
   constructor(message,status=502,code='source_unavailable'){super(message);this.status=status;this.code=code;}
 }
+// A successful API response is not an SMS delivery receipt. Expose only a
+// fixed classification, never the upstream body (which can contain account data).
+export function smsAcknowledgement(body){
+  if(body.data===false||body.success===false||body.data?.success===false)throw new MusicError('网易云未确认短信发送，请稍后再试。',502,'sms_not_accepted');
+  return body.data===true||body.success===true||body.data?.success===true?'accepted':'unconfirmed';
+}
 // An allowlist, not a dump of the upstream response: verification URLs, tokens,
 // request IDs, messages and cookies can contain account or session information.
 export function failureDetails(error){
@@ -118,9 +124,10 @@ export class NeteaseSource{
     if(result.stage==='qr')Object.assign(result,await this.qrResult(body));
     if(result.stage==='profile')result.user=this.profileResult(body);
     if(result.stage==='sms-login'&&body.profile?.userId)result.user=this.profileResult(body);
+    if(result.stage==='sms-send')result.acknowledgement=smsAcknowledgement(body);
     return result;
   }
-  async sendSMS({phone,countrycode}){await this.call('/api/sms/captcha/sent',{ctcode:countrycode,secrete:'music_middleuser_pclogin',cellphone:phone},'weapi');}
+  async sendSMS({phone,countrycode}){const body=await this.call('/api/sms/captcha/sent',{ctcode:countrycode,secrete:'music_middleuser_pclogin',cellphone:phone},'weapi');return smsAcknowledgement(body);}
   async loginSMS({phone,countrycode,captcha}){const body=await this.call('/api/w/login/cellphone',{type:'1',https:'true',phone,countrycode,captcha,remember:'true',secureCaptcha:''},'weapi');return body.profile?.userId?this.profileResult(body):null;}
   async qrResult(result){const key=result.unikey||result.data?.unikey;if(!key)throw new MusicError('暂时无法生成二维码，请重试。');return {key,image:await this.protocol.qr.toDataURL('https://music.163.com/login?codekey='+encodeURIComponent(key),{width:248,margin:2,errorCorrectionLevel:'M'})};}
   async qr(){return this.qrResult(await this.call('/api/login/qrcode/unikey',{type:3}));}

@@ -19,6 +19,7 @@ export function mountMusicLibrary(root,{model,audio,onNotice}){
   let loginMode=isNativeApp?'qr':'sms',phone='',captcha='',smsSent=false,smsNotice='',resendAt=0;
   const button=(action,text,extra='')=>'<button type="button" data-music-action="'+action+'" '+extra+'>'+text+'</button>';
   const art=(url)=>url?'<img src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ncm-cover-empty" aria-hidden="true">♫</span>';
+  const smsMessage=value=>value==='accepted'?'网易云已受理，请留意短信':'短信请求已提交，暂未确认发送结果';
   function smsRemaining(){return Math.max(0,Math.ceil((resendAt-Date.now())/1000));}
   function smsForm(){
     const remaining=smsRemaining();
@@ -54,7 +55,7 @@ export function mountMusicLibrary(root,{model,audio,onNotice}){
   async function load(signal,more=false){const result=await musicRequest(model.playlist?'tracks':'playlists',{...(model.playlist?{id:model.playlist.id}:{}),offset:more?model.nextOffset:0},signal);if(disposed)return;
     const key=model.playlist?'tracks':'playlists';model[key]=more?[...model[key],...result.items.filter(item=>!model[key].some(old=>old.id===item.id))]:result.items;model.nextOffset=result.nextOffset??(model.playlist?(more?model.nextOffset:0)+50:model[key].length);model.more=!!result.more;model.total=result.total||0;if(model.playlist)audio.extendQueue(model.tracks,model.playlist.id);}
   function schedule(){clearTimeout(timer);if(disposed||verification||!qr||!['waiting','confirm'].includes(qrState))return;timer=setTimeout(poll,2500);}
-  async function accept(result,signal){if(disposed)return;verification=null;if(result.sent){loginMode='sms';smsSent=true;captcha='';qr=null;pending=false;smsNotice='验证码已发送，请查看手机短信';resendAt=Date.now()+(result.retryAfter||60)*1000;return;}if(result.connected){captcha='';phone='';smsSent=false;pending=false;qr=null;model.user=result.user;model.playlist=null;model.playlists=[];await load(signal);}else{if(result.image){loginMode='qr';qr=result.image;pending=false;}qrState=result.status;if(qrState==='expired'){pending=false;if(!qr)error='连接已过期，请重新扫码。';}}}
+  async function accept(result,signal){if(disposed)return;verification=null;if(result.sent){loginMode='sms';smsSent=true;captcha='';qr=null;pending=false;smsNotice=smsMessage(result.acknowledgement);resendAt=Date.now()+(result.retryAfter||60)*1000;return;}if(result.connected){captcha='';phone='';smsSent=false;pending=false;qr=null;model.user=result.user;model.playlist=null;model.playlists=[];await load(signal);}else{if(result.image){loginMode='qr';qr=result.image;pending=false;}qrState=result.status;if(qrState==='expired'){pending=false;if(!qr)error='连接已过期，请重新扫码。';}}}
   async function poll(){if(disposed||verification||busy){schedule();return;}await run(async signal=>accept(await musicRequest('check',{},signal),signal));schedule();}
   const onClick=event=>{const node=event.target.closest('[data-music-action]');if(!node||disposed)return;const action=node.dataset.musicAction;
     if(action==='share-qr'){shareMusicLoginQR().catch(e=>onNotice(e.message||'暂时无法保存二维码。'));return;}
@@ -82,6 +83,6 @@ export function mountMusicLibrary(root,{model,audio,onNotice}){
   const onVisible=()=>{if(!document.hidden&&!verification&&qr&&['waiting','confirm'].includes(qrState)){clearTimeout(timer);poll();}};
   document.addEventListener('visibilitychange',onVisible);
   root.addEventListener('click',onClick);
-  run(async signal=>{const status=await musicRequest('status',undefined,signal);if(disposed)return;model.user=status.user;pending=status.pending===true;if(status.sms){loginMode='sms';phone=String(status.sms.phone||'');smsSent=status.sms.sent===true;resendAt=Date.now()+(Number(status.sms.retryAfter)||0)*1000;if(smsSent)smsNotice='验证码已发送，请查看手机短信';}verification=verificationView(status.verification);if(verification)return;if(status.connected){await musicRequest('verify',{},signal);await load(signal);}else{model.playlist=null;model.playlists=[];model.tracks=[];audio.resetOnline();}});
+  run(async signal=>{const status=await musicRequest('status',undefined,signal);if(disposed)return;model.user=status.user;pending=status.pending===true;if(status.sms){loginMode='sms';phone=String(status.sms.phone||'');smsSent=status.sms.sent===true;resendAt=Date.now()+(Number(status.sms.retryAfter)||0)*1000;if(smsSent)smsNotice=smsMessage(status.sms.acknowledgement);}verification=verificationView(status.verification);if(verification)return;if(status.connected){await musicRequest('verify',{},signal);await load(signal);}else{model.playlist=null;model.playlists=[];model.tracks=[];audio.resetOnline();}});
   return {sync,destroy(){disposed=true;serial++;aborter?.abort();clearTimeout(timer);clearInterval(countdown);phone='';captcha='';root.removeEventListener('input',onInput);root.removeEventListener('submit',onSubmit);root.removeEventListener('click',onClick);document.removeEventListener('visibilitychange',onVisible);}};
 }

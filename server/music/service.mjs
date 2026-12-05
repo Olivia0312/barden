@@ -28,7 +28,7 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
       const cookie=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
       session=sessions.get(cookie);if(session)session.touched=now;
       const action=path.slice('/api/music/'.length);
-      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,pending:!!session?.authorizedUntil&&session.authorizedUntil>now,user:session?.user||null,sms:session?.sms&&session.sms.expires>now?{phone:session.sms.phone,sent:session.sms.sent,retryAfter:Math.max(0,Math.ceil((session.sms.resendAt-now)/1000))}:null,verification:session?.active?await session.source.verificationView?.()||null:null,provider:'网易云音乐'});return;}
+      if(req.method==='GET'&&action==='status'){send({connected:!!session?.user,pending:!!session?.authorizedUntil&&session.authorizedUntil>now,user:session?.user||null,sms:session?.sms&&session.sms.expires>now?{phone:session.sms.phone,sent:session.sms.sent,acknowledgement:session.sms.acknowledgement,retryAfter:Math.max(0,Math.ceil((session.sms.resendAt-now)/1000))}:null,verification:session?.active?await session.source.verificationView?.()||null:null,provider:'网易云音乐'});return;}
       if(req.method!=='POST'||req.headers['x-barden-request']!=='1'||!origin)throw new MusicError('请求无效，请刷新重试。',403,'csrf');
       if(!['verify','qr','check','sms-send','sms-login','resume-verification','disconnect','playlists','tracks','play'].includes(action))throw new MusicError('找不到此功能。',404,'not_found');
       if(req.headers['content-type']?.split(';')[0]!=='application/json')throw new MusicError('请求格式不正确。',400,'input');
@@ -46,8 +46,8 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
         if(session){session.active=false;session.source.close();sessions.delete(cookie);}
         const source=await factory(),id=token();session={source,active:true,touched:now,busy:true,user:null,playlists:new Set(),songs:new Set(),qr:null,sms:{...input,sent:false,resendAt:now+60000,expires:now+10*60*1000,attempts:0}};sessions.set(id,session);
         try{
-          await source.sendSMS(input);if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');session.sms.sent=true;
-          send({sent:true,retryAfter:60},200,id);
+          const acknowledgement=await source.sendSMS(input);session.sms.acknowledgement=acknowledgement;if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');session.sms.sent=true;
+          send({sent:true,acknowledgement,retryAfter:60},200,id);
         }catch(error){
           const verification=session.active?await source.verificationView?.():null;
           if(error.code==='source_verification'&&verification){send({error:error.message,code:error.code,pending:false,verification},error.status,id);return;}
@@ -98,8 +98,8 @@ export function createMusicServer({factory,origins=['http://localhost:4173','htt
           resumed=await session.source.resumeVerification();
           if(!session.active)throw new MusicError('连接已取消。',409,'cancelled');
           if(resumed.stage==='sms-send'){
-            session.sms.sent=true;session.sms.resendAt=Date.now()+60000;session.sms.expires=Date.now()+10*60*1000;
-            send({sent:true,retryAfter:60});return;
+            session.sms.acknowledgement=resumed.acknowledgement;session.sms.sent=true;session.sms.resendAt=Date.now()+60000;session.sms.expires=Date.now()+10*60*1000;
+            send({sent:true,acknowledgement:resumed.acknowledgement,retryAfter:60});return;
           }
           if(resumed.stage==='sms-login'){
             session.authorizedUntil=Date.now()+5*60*1000;session.sms=null;

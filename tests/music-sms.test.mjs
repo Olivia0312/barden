@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {NeteaseSource} from '../server/music/source.mjs';
+import {NeteaseSource,smsAcknowledgement} from '../server/music/source.mjs';
 import {createMusicServer} from '../server/music/service.mjs';
 import {smsInput,createSMSLimiter} from '../server/music/sms.mjs';
 
@@ -24,6 +24,15 @@ test('SMS input and resend limits validate before any provider call',()=>{
   for(const input of [{phone:'wrong'},{phone,countrycode:'1'},{phone:{}}])assert.throws(()=>smsInput(input),{code:'sms_input'});
   assert.throws(()=>smsInput({phone,captcha:'abc'},{login:true}),{code:'sms_input'});
   const limit=createSMSLimiter();limit(phone,'a');assert.throws(()=>limit(phone,'b'),e=>e.code==='sms_rate_limit'&&e.retryAfter<=60);
+});
+test('HTTP/API success never proves delivery and explicit send refusal is not accepted',async t=>{
+  assert.equal(smsAcknowledgement({code:200,data:true}),'accepted');
+  assert.equal(smsAcknowledgement({code:200}),'unconfirmed');
+  assert.equal(smsAcknowledgement({code:200,data:{private:'do-not-reflect'}}),'unconfirmed');
+  for(const body of [{code:200,data:false},{code:200,success:false},{code:200,data:{success:false}}])assert.throws(()=>smsAcknowledgement(body),{code:'sms_not_accepted'});
+  const app=await setup(t,async()=>({body:{code:200,data:false}}));
+  const reply=await app.request('sms-send',{phone});assert.equal(reply.body.code,'sms_not_accepted');assert.equal(reply.body.sent,undefined);
+  assert.equal((await app.request('sms-login',{phone,captcha})).status,401);
 });
 test('SMS login keeps cookies private and same-phone ownership; success exposes only profile',async t=>{
   const app=await setup(t,async(path,data,options)=>{

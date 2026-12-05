@@ -25,7 +25,7 @@ await page.route('**/api/music/**',async route=>{
   const action=new URL(route.request().url()).pathname.split('/').at(-1);calls.push(action);
   let status=200,body={};const user={id:'1',name:'测试读者'};
   if(action==='disconnect'){connected=false;pending=false;verification=null;}
-  if(action==='sms-send')body={sent:true,retryAfter:60};
+  if(action==='sms-send')body={sent:true,acknowledgement:'accepted',retryAfter:60};
   if(action==='sms-login'){if(smsRestricted){status=403;verification=challenge;body={code:'source_verification',verification,error:'请先完成网易云安全验证，再回来继续连接。'};}else if(smsInvalid){status=400;body={code:'sms_invalid',error:'验证码不正确或已失效，请检查后重试。'};}else{connected=true;body={connected:true,user};}}
   if(action==='status')body={connected,pending,verification,user:connected?user:null};
   if(action==='qr')body={image:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',status:'waiting'};
@@ -57,7 +57,7 @@ try{
   assert.equal(calls.includes('sms-send'),false);
   await page.getByLabel('手机号',{exact:true}).fill('13800000000');
   await page.getByRole('button',{name:'获取验证码',exact:true}).click();
-  await page.getByText('验证码已发送，请查看手机短信',{exact:true}).waitFor();
+  await page.getByText('网易云已受理，请留意短信',{exact:true}).waitFor();
   assert.equal(await page.locator('[data-music-action="sms-send"]').isDisabled(),true);
   await page.getByLabel('短信验证码',{exact:true}).fill('123456');
   await page.getByRole('button',{name:'登录并连接',exact:true}).click();
@@ -134,7 +134,7 @@ try{
   await page.evaluate(()=>{window.library.destroy();window.mount();});
   await page.getByLabel('手机号',{exact:true}).fill('13800000000');
   await page.getByRole('button',{name:'获取验证码',exact:true}).click();
-  await page.getByText('验证码已发送，请查看手机短信',{exact:true}).waitFor();
+  await page.getByText('网易云已受理，请留意短信',{exact:true}).waitFor();
   await page.getByLabel('短信验证码',{exact:true}).fill('123456');
   await page.getByRole('button',{name:'登录并连接',exact:true}).click();
   await page.getByRole('heading',{name:'安全验证',exact:true}).waitFor();
