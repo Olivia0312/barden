@@ -15,7 +15,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.BARDEN_CHROME_PATH||undefined,headless:true});
 const page=await browser.newPage({viewport:{width:390,height:844}}),calls=[],errors=[];
-let pending=false,connected=false,blocked=true;
+let pending=false,connected=false,blocked=true,phase='confirm';
 page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/api/music/**',async route=>{
   const action=new URL(route.request().url()).pathname.split('/').at(-1);calls.push(action);
@@ -23,7 +23,7 @@ await page.route('**/api/music/**',async route=>{
   if(action==='status')body={connected,pending,user:connected?user:null};
   if(action==='qr')body={image:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',status:'waiting'};
   if(action==='check'){
-    if(blocked){pending=true;status=429;body={pending:true,code:'source_restricted',error:'网易云暂时限制了这次请求，请稍后再试。'};}
+    if(blocked){pending=phase==='profile';status=429;body={pending,code:'source_restricted',error:'网易云暂时限制了这次请求，请稍后再试。'};}
     else{pending=false;connected=true;body={connected:true,user};}
   }
   if(action==='playlists')body={items:[{id:'1',name:'自己的歌单',count:1}],more:false};
@@ -32,12 +32,17 @@ await page.route('**/api/music/**',async route=>{
 try{
   await page.goto(base);
   await page.evaluate(async()=>{
+    globalThis.__BARDEN_WEB__={mode:'connected',version:'test'};
     const {mountMusicLibrary,newMusicLibrary}=await import('/src/music-library.js');
     globalThis.bardenAccountService=true;
     window.mount=()=>window.library=mountMusicLibrary(document.querySelector('#music'),{model:newMusicLibrary(),audio:{state:()=>({}),resetOnline(){},extendQueue(){}},onNotice(){}});
     window.mount();
   });
   await page.getByRole('button',{name:'连接网易云音乐',exact:true}).click();
+  await page.getByRole('heading',{name:'暂时无法连接',exact:true}).waitFor();
+  assert.equal(await page.locator('.ncm-qr').count(),0,'A restricted status endpoint must not continue asking the user to scan');
+  assert.match(await page.getByRole('alert').innerText(),/当前网页/);
+  phase='profile';await page.getByRole('button',{name:'重试连接',exact:true}).click();
   await page.getByRole('heading',{name:'扫码已确认',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'重新生成二维码',exact:true}).count(),0);
   const polls=calls.filter(c=>c==='check').length;
@@ -50,5 +55,5 @@ try{
   await page.getByRole('button',{name:/自己的歌单/}).waitFor();
   assert.equal(calls.filter(c=>c==='qr').length,1,'Profile recovery keeps the original authorization');
   assert.deepEqual(errors,[]);
-  console.log('PASS confirmed login survives profile restriction and panel reopening; manual retry does not generate a new QR or auto-loop');
+  console.log('PASS a restricted QR stops requesting scans; confirmed login survives profile failure and panel reopening; retry does not generate a new QR or auto-loop');
 }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

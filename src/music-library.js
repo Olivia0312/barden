@@ -5,12 +5,13 @@ import {webDeployment} from './deployment.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const newMusicLibrary=()=>({user:null,playlists:[],playlist:null,tracks:[],more:false,total:0,nextOffset:0,tab:'netease'});
 export function mountMusicLibrary(root,{model,audio,onNotice}){
-  let disposed=false,serial=0,busy=false,error='',qr=null,qrState='',pending=false,timer=null,aborter=null;
+  let disposed=false,serial=0,busy=false,error='',failureCode='',qr=null,qrState='',pending=false,timer=null,aborter=null;
   const button=(action,text,extra='')=>'<button type="button" data-music-action="'+action+'" '+extra+'>'+text+'</button>';
   const art=(url)=>url?'<img src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ncm-cover-empty" aria-hidden="true">♫</span>';
   function connection(){
     const disabled=busy?'disabled':'';
     if(pending)return '<span class="ncm-record" aria-hidden="true">♫</span><h3>扫码已确认</h3><p>账号资料尚未载入，可稍后继续连接。</p>'+button('retry','继续连接','class="pill-btn strong" '+disabled);
+    if(qr&&failureCode==='source_restricted')return '<span class="ncm-record" aria-hidden="true">♫</span><h3>暂时无法连接</h3>'+button('retry','重试连接','class="pill-btn strong" '+disabled);
     if(qr)return '<img class="ncm-qr" src="'+esc(qr)+'" alt="网易云音乐登录二维码"><p role="status">'+({waiting:isNativeApp?'在网易云扫一扫中，从相册识别二维码':'用网易云音乐 App 扫码',confirm:'请在网易云中确认登录',expired:'二维码已过期',error:'连接中断，请稍后重试'}[qrState]||'正在连接…')+'</p>'+(qrState==='expired'?button('connect','重新生成二维码','class="pill-btn strong" '+disabled):qrState==='error'?button('retry','重试连接','class="pill-btn strong" '+disabled):isNativeApp?button('share-qr','保存登录二维码','class="pill-btn"'):'<small>二维码仅用于本次连接</small>');
     return '<span class="ncm-record" aria-hidden="true">♫</span><h3>把你的歌单带进书房</h3><p>连接后，选择自己的网易云歌单。</p>'+button('connect',busy?'正在连接…':'连接网易云音乐','class="pill-btn strong" '+disabled)+'<small>'+(isNativeApp?'登录凭据保存在这台 iPhone 的钥匙串中':webDeployment?'社区接口 · 连接可能受网易云平台限制':'社区接口 · 登录状态仅保留在本次本机服务中')+'</small>';
   }
@@ -26,7 +27,7 @@ export function mountMusicLibrary(root,{model,audio,onNotice}){
       )+'</div>';sync();
   }
   function sync(){const sound=audio.state();root.querySelectorAll('.ncm-track').forEach(row=>{const active=sound.source==='netease'&&row.dataset.id===sound.id;row.classList.toggle('active',active);row.setAttribute('aria-pressed',String(active));row.querySelector('.ncm-track-state').textContent=active?(sound.loading?'…':sound.playing?'Ⅱ':'▷'):'▷';});}
-  async function run(operation){if(busy)return;busy=true;error='';const current=++serial;aborter=new AbortController();draw();try{await operation(aborter.signal);}catch(e){if(disposed||current!==serial)return;error=e.message;if(e.pending){pending=true;qr=null;}if(e.code==='login_required'){pending=false;qr=null;model.user=null;model.playlists=[];model.tracks=[];model.playlist=null;audio.resetOnline();}if(qr||pending){qrState='error';clearTimeout(timer);}}
+  async function run(operation){if(busy)return;busy=true;error='';const current=++serial;aborter=new AbortController();draw();try{await operation(aborter.signal);failureCode='';}catch(e){if(disposed||current!==serial)return;failureCode=e.code||'';error=webDeployment&&e.code==='source_restricted'?'网易云暂时拒绝了当前网页的连接。请稍后重试，或先使用环境音。':e.message;if(e.pending){pending=true;qr=null;}if(e.code==='login_required'){pending=false;qr=null;model.user=null;model.playlists=[];model.tracks=[];model.playlist=null;audio.resetOnline();}if(qr||pending){qrState='error';clearTimeout(timer);}}
     finally{if(!disposed&&current===serial){busy=false;draw();}}}
   async function load(signal,more=false){const result=await musicRequest(model.playlist?'tracks':'playlists',{...(model.playlist?{id:model.playlist.id}:{}),offset:more?model.nextOffset:0},signal);if(disposed)return;
     const key=model.playlist?'tracks':'playlists';model[key]=more?[...model[key],...result.items.filter(item=>!model[key].some(old=>old.id===item.id))]:result.items;model.nextOffset=result.nextOffset??(model.playlist?(more?model.nextOffset:0)+50:model[key].length);model.more=!!result.more;model.total=result.total||0;if(model.playlist)audio.extendQueue(model.tracks,model.playlist.id);}
