@@ -28,7 +28,7 @@ await context.route('http://127.0.0.1:4174/**',async route=>{
 const button=name=>page.getByRole('button',{name,exact:true});
 const open=async()=>{await button('音乐').click();await button('网易云').click();};
 try{
-  await mkdir('qa-v022',{recursive:true});await page.goto('http://127.0.0.1:4173/?v=0.22.0');await page.locator('[data-room-3d][data-ready=true]').waitFor();await open();await button('使用扫码登录').click();await button('连接网易云音乐').waitFor();
+  await mkdir('qa-v022',{recursive:true});await page.goto('http://127.0.0.1:4173/?v=0.22.0');await page.locator('[data-room-3d][data-ready=true]').waitFor();await open();await button('连接网易云音乐').waitFor();
   await page.screenshot({path:'qa-v022/connect.png'});
   expired=true;await button('连接网易云音乐').click();await button('重新生成二维码').waitFor();
   expired=false;await button('重新生成二维码').click();await page.getByText('请在网易云中确认登录',{exact:true}).waitFor();await page.locator('.ncm-playlist').waitFor();
@@ -45,6 +45,6 @@ try{
   const count=requests.filter(s=>s==='check').length;await button('连接网易云音乐').click();await page.locator('.ncm-qr').waitFor();await button('关闭').click();await page.waitForTimeout(3000);assert.equal(requests.filter(s=>s==='check').length,count,'Closing panel stops QR polling');
   connected=true;await page.reload();await page.locator('[data-room-3d][data-ready=true]').waitFor();await open();await page.locator('.ncm-playlist').waitFor();assert.equal(await page.evaluate(()=>window.testMedia[0].paused),true,'Reload never auto-plays');
   failList=true;await button('刷新').click();await page.getByRole('alert').waitFor();failList=false;await button('重试').click();await page.locator('.ncm-playlist').waitFor();
-  expireSession=true;await button('关闭').click();await button('音乐').click();await button('使用扫码登录').click();await button('连接网易云音乐').waitFor();assert.ok((await page.getByRole('alert').innerText()).includes('登录已过期'));
+  expireSession=true;await button('关闭').click();await button('音乐').click();await button('连接网易云音乐').waitFor();assert.ok((await page.getByRole('alert').innerText()).includes('登录已过期'));
   assert.deepEqual(errors,[]);console.log('PASS QR expiry/confirmation, personal playlists, actual audio playback/queue/volume, room state, navigation, rights errors, stale-play cancellation, disconnect, polling cleanup, refresh session, no autoplay, 320/390/430 layouts');
 }catch(e){await page.screenshot({path:'qa-v022/failure.png'});throw e;}finally{await browser.close();}

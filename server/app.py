@@ -77,8 +77,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         if cookie is not None:
-            secure = '; Secure' if getattr(self.server, 'public_origin', '').startswith('https://') else ''
-            self.send_header("Set-Cookie", f"{COOKIE}={cookie}; HttpOnly; SameSite=Strict; Path=/api/books; Max-Age={SESSION_TTL if cookie else 0}{secure}")
+            self.send_header("Set-Cookie", f"{COOKIE}={cookie}; HttpOnly; SameSite=Strict; Path=/api/books; Max-Age={SESSION_TTL if cookie else 0}")
         self.end_headers()
         self.wfile.write(body)
 
@@ -142,12 +141,6 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         self.api(True)
 
-    def can_connect_source(self):
-        return ipaddress.ip_address(self.client_address[0]).is_loopback
-
-    def source_rate_key(self):
-        return self.client_address[0]
-
     def api(self, mutation):
         try:
             self.guard(mutation)
@@ -155,7 +148,8 @@ class Handler(SimpleHTTPRequestHandler):
             token = self.token()
             session = self.server.session(token)
             if path == "/api/books/status" and not mutation:
-                self.json({"connected": bool(session), "provider": "Z-Library", "host": configured_host(), "canConnect": self.can_connect_source(),
+                loopback = ipaddress.ip_address(self.client_address[0]).is_loopback
+                self.json({"connected": bool(session), "provider": "Z-Library", "host": configured_host(), "canConnect": loopback,
                            "formats": ["epub", "txt"], "maxBytes": 15 * 1024 * 1024})
                 return
             if path == "/api/books/cover" and not mutation:
@@ -168,7 +162,7 @@ class Handler(SimpleHTTPRequestHandler):
             data = self.body()
             if path == "/api/books/connect":
                 # Credentials must not travel across a plain-HTTP LAN preview.
-                if not self.can_connect_source():
+                if not ipaddress.ip_address(self.client_address[0]).is_loopback:
                     raise SourceError("当前是局域网 HTTP 预览，请先在这台电脑上连接书源。手机账号连接需配置 HTTPS 服务。", 403, "https_required")
                 self.connect(data, token)
                 return
@@ -214,11 +208,10 @@ class Handler(SimpleHTTPRequestHandler):
             raise SourceError("请填写完整的书源账号信息。", 400, "input")
         with self.server.session_lock:
             now = time.monotonic()
-            key = self.source_rate_key()
-            attempts = [t for t in self.server.attempts.get(key, []) if now - t < 60]
+            attempts = [t for t in self.server.attempts.get(self.client_address[0], []) if now - t < 60]
             if len(attempts) >= 6 or len(self.server.sessions) >= 64:
                 raise SourceError("连接尝试过于频繁，请稍后重试。", 429, "rate_limit")
-            self.server.attempts[key] = attempts + [now]
+            self.server.attempts[self.client_address[0]] = attempts + [now]
         source = self.server.factory()
         try:
             source.connect(fields)

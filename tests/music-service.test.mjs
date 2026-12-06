@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMusicServer} from '../server/music/service.mjs';
-import {MusicError,NeteaseSource,mediaURL,sourceError,failureDetails} from '../server/music/source.mjs';
-import {diagnoseMusic} from '../server/music/diagnose.mjs';
+import {MusicError,NeteaseSource,mediaURL,sourceError} from '../server/music/source.mjs';
 
 test('music service isolates account sessions and exposes only selected playlist playback',async()=>{
   let calls=0;
@@ -57,65 +56,4 @@ test('upstream failures are classified without reflecting private request detail
   assert.equal(sourceError({body:{code:429}}).code,'rate_limit');
   const error=sourceError({body:{code:502,msg:'ECONNRESET https://private.invalid/?token=secret'}});
   assert.equal(error.code,'source_network');assert.ok(!error.message.includes('secret'));
-});
-test('confirmed QR survives a profile failure and retries without consuming the QR twice',async()=>{
-  let confirmations=0,profiles=0;
-  const server=createMusicServer({factory:()=>({
-    qr:async()=>({key:'private-one-use-key',image:'fixture'}),
-    check:async()=>{confirmations++;return 803;},
-    profile:async()=>{if(++profiles===1)throw new MusicError('暂时受限',429,'source_restricted');return {id:'7',name:'读者'};},close(){}
-  })});
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/api/music/';
-  let cookie='';
-  const request=async(action,method='POST')=>{const response=await fetch(base+action,{method,headers:{Origin:'http://localhost:4173','X-Barden-Request':'1','Content-Type':'application/json',Cookie:cookie},...(method==='POST'?{body:'{}'}:{})});cookie=response.headers.get('set-cookie')?.split(';')[0]||cookie;return {status:response.status,body:await response.json()};};
-  try{
-    await request('qr');const failure=await request('check');
-    assert.equal(failure.status,429);assert.equal(failure.body.pending,true);
-    assert.equal((await request('status','GET')).body.pending,true);
-    assert.equal((await(await fetch(base+'status')).json()).pending,false);
-    const success=await request('check');assert.equal(success.body.connected,true);
-    assert.equal(confirmations,1);assert.equal(profiles,2);
-    assert.equal((await request('status','GET')).body.pending,false);
-  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
-});
-test('QR errors retain their classification and diagnostics contain no credentials',async()=>{
-  const events=[],secret='private-cookie-and-key';let reject=false;
-  const source=new NeteaseSource({request:async()=>{const result={body:{code:-460,message:secret},cookie:['MUSIC_U='+secret]};if(reject)throw result;return result;}},{onFailure:event=>events.push(event)});
-  await assert.rejects(source.check(secret),e=>e.code==='source_restricted');
-  reject=true;await assert.rejects(source.profile(),e=>e.code==='source_restricted');
-  assert.deepEqual(events,[{stage:'confirm',code:'source_restricted',upstream:-460,reason:'other'},{stage:'profile',code:'source_restricted',upstream:-460,reason:'other'}]);
-  assert.ok(!JSON.stringify(events).includes(secret));
-});
-test('restriction diagnostics allowlist rule numbers without leaking verification credentials',()=>{
-  const secret='private-cookie-token-and-key';
-  const details=failureDetails({body:{code:-462,message:secret,data:{actionCode:'1102401',verifyType:50,verifyId:1,frontRuleIds:[1102401,secret,{}],verifyUrl:'https://example.invalid/?token='+secret,verifyToken:secret,params:{sign:secret},blockText:'请完成验证操作 '+secret}}});
-  assert.deepEqual(details,{actionCode:1102401,verifyType:50,verifyId:1,ruleIds:[1102401],hasVerificationURL:true,reason:'verification'});
-  assert.ok(!JSON.stringify(details).includes(secret));
-  const verification=sourceError({body:{code:-462,data:{verifyType:40,verifyId:1007602,verifyUrl:'https://example.invalid/?token='+secret}}});
-  assert.equal(verification.code,'source_verification');assert.equal(verification.status,403);
-  assert.ok(!verification.message.includes(secret));
-  assert.equal(sourceError({body:{code:-462,message:'请完成验证操作'}}).code,'source_verification');
-  assert.equal(sourceError({body:{code:-462,message:'网络太拥挤'}}).code,'source_restricted');
-  assert.deepEqual(failureDetails({body:{data:{actionCode:secret,verifyType:null,verifyId:{},frontRuleIds:[null,false,1e30]}}}),{ruleIds:[]});
-});
-test('diagnostic compares two anonymous requests with stable per-case identity and no IP override',async()=>{
-  const identities=[];
-  for(const variant of ['baseline','coherent','coherent']){
-    const calls=[],events=[];
-    const protocol={qr:{toDataURL:async()=> 'private-image'},request:async(path,data,options)=>{
-      calls.push({path,data,options});
-      assert.equal(options.proxy,undefined);assert.equal(options.realIP,undefined);
-      return path.endsWith('unikey')?{body:{code:200,unikey:'private-key'},cookie:['NMTID=private-marker']}:{body:{code:801},cookie:[]};
-    }};
-    assert.equal(await diagnoseMusic(protocol,variant,{emit:e=>events.push(e),wait:async()=>{}}),801);
-    assert.equal(calls.length,2);assert.equal(calls[1].options.cookie.NMTID,'private-marker');
-    assert.ok(!JSON.stringify(events).includes('private'));
-    if(variant==='coherent'){
-      assert.equal(calls[0].options.cookie.deviceId,calls[1].options.cookie.deviceId);
-      assert.match(calls[0].options.cookie.deviceId,/^[A-F0-9]{52}$/);
-      assert.ok(calls[0].options.ua.includes(calls[0].options.cookie.appver));
-      identities.push(calls[0].options.cookie.deviceId);
-    }else assert.equal(calls[0].options.cookie.deviceId,undefined);
-  }
-  assert.notEqual(identities[0],identities[1]);
 });

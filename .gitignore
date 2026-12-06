@@ -40,8 +40,7 @@ coverage/
 playwright-report/
 test-results/
 
-# Web deployment output and local Vercel account binding
+# Retained local metadata from the paused cloud experiment.
 .vercel/
 .web-preview/
-.vercel
-.env*
+.web-test/

@@ -1,7 +1,0 @@
-.web-app-actions{display:flex;flex-wrap:wrap;gap:8px;padding:18px 0 6px;border-top:1px solid #dce0d2;margin-top:16px}
-.web-app-actions button{font:inherit;font-size:13px;color:#365d48;background:transparent;border:1px solid #d4dbca;border-radius:14px;min-height:44px;padding:10px 14px;cursor:pointer}
-.web-app-actions button:focus-visible{outline:2px solid #365d48;outline-offset:3px}
-.web-app-actions button:disabled{opacity:.55}
-.web-app-status{flex-basis:100%;font:12px/1.7 system-ui;color:#68745f;margin:0;overflow-wrap:anywhere}
-.web-app-status:empty{display:none}
-.shelf-controls:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

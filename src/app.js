@@ -1,5 +1,3 @@
-import {localWeb,onlineServices} from './deployment.js';
-import {webAppMarkup,initializeWebApp} from './web-app.js';
 import {normalizeShelf,addShelfDecor,moveShelfItem,setShelfBookDisplay,shelfLayout,shelfDecorDefinition} from './shelf-layout.js';
 import {shelfRowsMarkup,shelfDesignTools,mountShelf} from './shelf-ui.js';
 import {account,initializeAccount,createAccountStore} from './account-client.js';
@@ -113,7 +111,6 @@ const viewScrolls=new Map();
 let bookSearchController=null;
 const bookSearchState=newBookSearch();
 const musicLibraryState=newMusicLibrary();
-if(localWeb)musicLibraryState.tab='ambient';
 let musicLibraryController=null;
 let photoController=null,photoFrameId='',libraryController=null;
 let backupController=null,accountController=null;
@@ -153,7 +150,7 @@ function profilePage(){
     '<div class="profile-stats" role="group" aria-label="阅读收藏">'+stat('藏书',state.books.length,'go','data-target="shelf"')+stat('笔记',state.notes.length,'go','data-target="notes"')+stat('纸片墙',state.roomLife.pins.length,'open-board')+'</div>'+
     '<section class="profile-recent"><div class="profile-section-head"><h2>最近阅读</h2><button class="text-btn" data-action="go" data-target="shelf" aria-label="查看书架">书架 '+icon('arrowRight')+'</button></div>'+
     (recentBooks||'<div class="profile-empty"><p>还没有阅读记录</p><button class="text-btn" data-action="go" data-target="shelf">去书架</button></div>')+'</section>'+
-    '<button class="profile-scene-link" data-action="open-scenes">'+icon('scenes')+'<span>我的时光</span>'+icon('arrowRight')+'</button>'+webAppMarkup()+'</div></section>';
+    '<button class="profile-scene-link" data-action="open-scenes">'+icon('scenes')+'<span>我的时光</span>'+icon('arrowRight')+'</button></div></section>';
 }
 function decoratePage(){
   return '<section class="view home-view decorate-view">'+
@@ -175,7 +172,7 @@ function shelfPage(){
     header(shelfDesign?'设计书架':manage?'管理书架':'书架',shelfDesign?'<button class="icon-btn" data-action="finish-shelf-design" aria-label="退出设计">'+icon('back')+'</button>':manage?'<button class="icon-btn" data-action="toggle-manage" aria-label="返回">'+icon('back')+'</button>':backButton(shelfReturn),shelfDesign?finishDesign:'<button class="text-btn" data-action="toggle-manage" '+(!manage&&!books.length?'disabled':'')+'>'+(manage?'完成':'管理')+'</button>')+
     '<div class="shelf-intro"><span class="shelf-count"><strong>'+books.length+'</strong><span>本藏书</span>'+'</span>'+(!manage&&!shelfDesign?'<span class="shelf-quick-actions"><button class="icon-btn shelf-search" data-action="go" data-target="library" aria-label="搜索藏书">'+icon('search')+'</button><button class="text-btn shelf-notes" data-action="go" data-target="notes" aria-label="进入笔记">'+icon('nav-notes')+'<span>笔记</span></button></span>':'')+'</div>'+
     '<div class="shelf-scroll">'+(!manage&&!shelfDesign?resume:'')+'<div class="bookshelf">'+rows+'</div>'+(!books.length&&!shelfDesign?'<p class="shelf-caption" role="status">书架还没有图书</p>':'')+'</div>'+(shelfDesign?shelfDesignTools(state,{selectedBook,selectedDecor:selectedShelfDecor,catalogOpen:shelfCatalogOpen,icon,geometry:shelfGeometry}):manageBar)+
-    (!manage&&!shelfDesign?'<div class="shelf-controls" role="group" aria-label="书架操作">'+(onlineServices?'<button class="shelf-action" data-action="go" data-target="discover">'+icon('search')+'<span>在线找书</span></button>':'')+'<button class="shelf-action" data-action="open-import">'+icon('import')+'<span>导入图书</span></button><button class="shelf-action" data-action="start-shelf-design">'+icon('book-place')+'<span>设计书架</span></button></div>':'')+'</section>';
+    (!manage&&!shelfDesign?'<div class="shelf-controls" role="group" aria-label="书架操作"><button class="shelf-action" data-action="go" data-target="discover">'+icon('search')+'<span>在线找书</span></button><button class="shelf-action" data-action="open-import">'+icon('import')+'<span>导入图书</span></button><button class="shelf-action" data-action="start-shelf-design">'+icon('book-place')+'<span>设计书架</span></button></div>':'')+'</section>';
 }
 function revealShelfSelection(){[...document.querySelectorAll('[data-shelf-item]')].find(n=>n.dataset.id===(selectedShelfDecor||selectedBook))?.scrollIntoView({block:'nearest',behavior:'auto'});}
 
@@ -249,7 +246,7 @@ function sheetHTML(){
     content=head('音乐')+'<div class="music-art"><img data-now-cover src="'+escapeHTML(sound.cover||'assets/room-furniture/record-player.png')+'" alt="" referrerpolicy="no-referrer"><div><strong data-now-track>'+escapeHTML(sound.track||'安静时分')+'</strong><span data-now-artist>'+escapeHTML(sound.artist||'')+'</span><span class="music-status">'+soundStatus(sound)+'</span></div></div>'+
       '<div class="music-transport"><button class="pill-btn" data-action="toggle-audio" '+(!sound.track?'disabled':'')+'>'+(sound.playing?'暂停':'播放')+'</button><div class="music-volume"><div class="music-volume-heading"><label for="music-volume">音量</label><output for="music-volume" data-music-volume>'+Math.round(sound.volume*100)+'%</output></div><input id="music-volume" type="range" min="0" max="100" step="1" value="'+Math.round(sound.volume*100)+'" aria-label="音乐音量" aria-valuetext="'+Math.round(sound.volume*100)+'%"></div></div>'+
       '<div class="music-steps" data-music-steps '+(sound.source!=='netease'?'hidden':'')+'><button data-action="music-mode" aria-label="播放模式：'+MUSIC_MODES[sound.mode]+'" title="切换播放模式">'+icon(sound.mode)+'<span>'+MUSIC_MODES[sound.mode]+'</span></button><button data-action="music-previous">'+icon('arrowLeft')+'上一首</button><button data-action="music-next">下一首'+icon('arrowRight')+'</button></div>'+
-      '<nav class="music-tabs" aria-label="音乐来源">'+(onlineServices?[['netease','网易云'],['ambient','环境音']]:[['ambient','环境音']]).map(([key,label])=>'<button data-action="music-tab" data-value="'+key+'" aria-pressed="'+(musicLibraryState.tab===key)+'">'+label+'</button>').join('')+'</nav>'+
+      '<nav class="music-tabs" aria-label="音乐来源">'+[['netease','网易云'],['ambient','环境音']].map(([key,label])=>'<button data-action="music-tab" data-value="'+key+'" aria-pressed="'+(musicLibraryState.tab===key)+'">'+label+'</button>').join('')+'</nav>'+
       (musicLibraryState.tab==='netease'?'<div data-music-library></div>':[...AMBIENT_TRACKS,'安静'].map(name=>{const active=name==='安静'?!sound.track:sound.source==='ambient'&&sound.playing&&sound.track===name;return '<button class="sheet-row '+(active?'active':'')+'" aria-pressed="'+active+'" data-action="music-track" data-value="'+name+'"><span class="music-track-label">'+name+'</span>'+icon(name==='安静'?'quiet':active?'pause':'play')+'</button>';}).join(''));
   }else if(sheet==='import'){
     content=head('导入图书')+
@@ -261,7 +258,7 @@ function sheetHTML(){
   }else if(sheet==='room-books'){
     content=head('摆放图书')+roomBookList();
   }else if(sheet==='layers'){
-    const displayOrder=roomFurniture3D(roomDraft).filter(d=>(d.id!=='closed-book'||roomDraft.items[d.id].bookId)&&(d.catalog!==false||roomDraft.items[d.id].visible)).map(item=>item.id).sort((a,b)=>Number(roomDraft.items[b].visible)-Number(roomDraft.items[a].visible));
+    const displayOrder=roomFurniture3D(roomDraft).filter(d=>d.id!=='closed-book'||roomDraft.items[d.id].bookId).map(item=>item.id).sort((a,b)=>Number(roomDraft.items[b].visible)-Number(roomDraft.items[a].visible));
     content=head('房间家具')+
       '<div class="room-layer-list">'+displayOrder.map(id=>{
         const item=roomDraft.items[id],def=furniture3D(id),book=state.books.find(b=>b.id===item.bookId),name=escapeHTML(book?.title||def.name),hideLabel=book?'收回书架':'收起';
@@ -288,7 +285,7 @@ function sheetHTML(){
     content=head('窗外与灯光')+(isLiveSheet()?ambienceControls(currentAtmosphere(),model,{tab:sheet,light:route==='decorate'?lightDraft:state.settings.light}):atmosphereControls(currentAtmosphere(),model));
   }else if(sheet==='settings'){
     content=head('书房设置')+'<p class="sheet-hint">'+(account.user&&!account.local?'书房保存在当前账号中。重要内容仍建议定期导出备份。':isNativeApp?'书和笔记保存在这台 iPhone。请勿删除 App，以免丢失本地内容。':'书和笔记保存在当前浏览器。清除站点数据后无法恢复。')+'</p>'+
-      (onlineServices?'<button class="sheet-row" data-action="go" data-target="account">'+(account.user&&!account.local?'账号与同步':'登录与同步')+'</button>':'')+
+      '<button class="sheet-row" data-action="go" data-target="account">'+(account.user&&!account.local?'账号与同步':'登录与同步')+'</button>'+
       '<button class="sheet-row" data-action="go" data-target="backup">书房备份</button>'+
       '<button class="sheet-row" data-action="open-guide">使用引导</button>'+
       '<button class="sheet-row" data-action="open-atmosphere">窗外与灯光</button>'+
@@ -651,7 +648,7 @@ async function useScene(scene,save=false){
 }
 
 
-function requestedEntry(){const view=new URLSearchParams(location.search).get('view');if(localWeb&&view==='discover')return 'shelf';return ['shelf','discover','profile','library','backup','account'].includes(view)?view:'home';}
+function requestedEntry(){const view=new URLSearchParams(location.search).get('view');return ['shelf','discover','profile','library','backup','account'].includes(view)?view:'home';}
 async function upgradeExistingBook(existing,parsed){
   if(!parsed.epub?.version||existing.epub?.version)return false;
   const result=await commitState(['books','notes','highlights','bookmarks'],()=>upgradeBookContent(state,existing,parsed));
@@ -1036,4 +1033,3 @@ async function init(){
   }
 }
 export const ready=init();
-ready.then(initializeWebApp).catch(()=>{});
