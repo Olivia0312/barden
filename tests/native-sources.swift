@@ -11,6 +11,7 @@ func rejected(_ code: String? = nil, _ operation: () async throws -> Void) async
 }
 final class Fixture {
     var mode = "", requested: [(URL, [String: String])] = []
+    var profileFailures = 0
     func send(_ url: URL, _ method: String, _ headers: [String: String], _ body: Data?, _ limit: Int, _ timeout: TimeInterval) async throws -> (Data, HTTPURLResponse) {
         requested.append((url, headers))
         var result: SourceJSON = [:], extra: [String: String] = [:]
@@ -30,6 +31,10 @@ final class Fixture {
         case "/weapi/w/nuser/account/get":
             try expect(headers["Cookie"]?.contains("MUSIC_U=fixture-music") == true, "QR session cookie")
             try expect(headers["Cookie"]?.contains("__csrf=fixture-csrf") == true, "combined Set-Cookie parsed")
+            if profileFailures > 0 {
+                profileFailures -= 1
+                throw SourceFailure("手机暂时无法连接该服务，请检查网络后重试。", "source_network")
+            }
             result = mode == "expired" ? ["code": 301] : ["code": 200, "profile": ["userId": 123, "nickname": "Fixture"]]
         case "/weapi/user/playlist": result = ["code": 200, "playlist": [["id": 9, "name": "歌单", "trackCount": 1]], "more": false]
         case "/weapi/v6/playlist/detail": result = ["code": 200, "playlist": ["trackIds": [["id": 12345678901234]]]]
@@ -104,6 +109,18 @@ final class Fixture {
         try await rejected("login_required") { _ = try await music.request("verify", [:]) }
         let status = try await music.request("status", [:])
         try expect(status["connected"] as? Bool == false, "expired session cleared")
+        let interrupted = Fixture()
+        interrupted.profileFailures = 1
+        let resuming = MusicSourceClient(session: [:], persist: false, transport: interrupted.send)
+        _ = try await resuming.request("qr", [:])
+        try await rejected("source_network") { _ = try await resuming.request("check", [:]) }
+        let resumed = try await resuming.request("check", [:])
+        try expect(resumed["connected"] as? Bool == true, "authorized session survives a failed profile request")
+        try expect(interrupted.requested.filter { $0.0.path == "/eapi/login/qrcode/client/login" }.count == 1, "one-time authorization is not exchanged twice")
+        _ = try await resuming.request("disconnect", [:])
+        let disconnected = try await resuming.request("check", [:])
+        try expect(disconnected["status"] as? String == "expired", "disconnect clears pending QR authorization")
+        print("PASS QR profile interruption resumes without rescanning or exchanging authorization twice")
         print("PASS native crypto parity, URL/cookie validation, book login/search/download, music QR/cookies/playlists/tracks/play, expired sessions and trial restrictions")
     }
 }

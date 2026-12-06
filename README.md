@@ -10,7 +10,7 @@ Barden 是一个面向手机的 3D 阅读空间原型。你可以摆放家具、
 
 ![Barden 书房](assets/room-home.png)
 
-当前版本：**0.34.1 · 本机优先的开源版本**。仓库提供本地运行的网页应用、可选自建账号服务和 iOS 工程，不提供已签名的通用 iPhone 安装包。
+当前版本：**0.34.2 · 本机优先的开源版本**。仓库提供本地运行的网页应用、可选自建账号服务和 iOS 工程，不提供已签名的通用 iPhone 安装包。
 
 目前采用两种使用方式：**自己运行源码**，或**用 Xcode 安装到自己的 iPhone**。官方云端试用已暂停，无需注册 Vercel、Render 或 Neon 账号。主分支恢复到云端改造前的 0.34.0 基础，保留影视功能停用和既有数据兼容处理；云端实验代码保存在 [archive/cloud-v0.36.8-20261206](https://github.com/Olivia0312/barden/tree/archive/cloud-v0.36.8-20261206)，供以后参考。
 
@@ -81,6 +81,8 @@ npm start
 
 iOS 本机版的数据保存在自己的设备上。联网书源和音乐使用原生连接；跨设备书房同步需要你另外运行账号服务，并在 App 的账号页面填写服务的 HTTPS 地址。仓库中没有预设任何私人服务器。
 
+网易云扫码登录时，切回 App 后会继续检查登录状态。短暂断网后可点「重试连接」继续本次登录；二维码过期后才需要重新生成。第三方平台的安全限制不会自动反复重试。
+
 **升级前先从 App 导出书房备份；使用同一 Team 和 Bundle Identifier 覆盖安装，避免卸载或更换应用身份。**
 
 ## 数据在哪里
@@ -115,6 +117,7 @@ npm run test:python   # 后端、书源和账号测试，使用隔离的测试�
 npm run build:native  # 生成 dist-native/，不进行签名安装
 npx playwright install chromium
 npm run test:smoke    # 开书动效、书架封面与摆件的独立浏览器回归
+npm run test:music-login # 扫码切换 App、断网恢复、重试上限与二维码过期
 ```
 
 浏览器测试默认使用 Playwright Chromium，也可通过环境变量 `BARDEN_CHROME_PATH` 指向自己的 Chrome 可执行文件。`tests/` 中其余浏览器脚本包含不同历史迭代的交互回归，部分依赖端口 4173 的预览服务或旧版界面，不属于默认 CI；运行前阅读对应脚本。

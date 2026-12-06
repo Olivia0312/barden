@@ -16,7 +16,7 @@ actor MusicSourceClient {
     private var cookies: [String: String]
     private var user: SourceJSON?
     private var playlists = Set<String>(), songs = Set<String>()
-    private var qrKey: String?, qrExpiry = Date.distantPast
+    private var qrKey: String?, qrExpiry = Date.distantPast, qrAuthorized = false
     private var generation = 0, busy = false
     private let transport: SourceTransport
     private let vaultKey: String
@@ -30,7 +30,7 @@ actor MusicSourceClient {
     }
     private func current(_ version: Int) throws { try Task.checkCancellation(); if version != generation { throw CancellationError() } }
     private func save() throws { if persist, let user { try SourceVault.write(vaultKey, ["cookies": cookies, "user": user]) } }
-    private func close() { generation += 1; user = nil; cookies = [:]; playlists = []; songs = []; qrKey = nil; if persist { SourceVault.clear(vaultKey) } }
+    private func close() { generation += 1; user = nil; cookies = [:]; playlists = []; songs = []; qrKey = nil; qrAuthorized = false; if persist { SourceVault.clear(vaultKey) } }
     private func call(_ path: String, data: SourceJSON = [:], eapi: Bool = false, version: Int) async throws -> SourceJSON {
         var data = data; data["e_r"] = false
         var jar = cookies
@@ -83,7 +83,7 @@ actor MusicSourceClient {
         busy = true; defer { busy = false }; let version = generation
         if action == "qr" {
             guard user == nil else { throw SourceFailure("已连接网易云，请先断开再切换账号。", "connected") }
-            cookies = [:]; qrKey = nil
+            cookies = [:]; qrKey = nil; qrAuthorized = false
             let response = try await call("/api/login/qrcode/unikey", data: ["type": 3], eapi: true, version: version)
             guard let key = response["unikey"] as? String ?? (response["data"] as? SourceJSON)?["unikey"] as? String, !key.isEmpty else { throw SourceFailure("暂时无法生成二维码，请重试。") }
             try current(version); qrKey = key; qrExpiry = Date().addingTimeInterval(180)
@@ -91,10 +91,21 @@ actor MusicSourceClient {
         }
         if action == "check" {
             if let user { return ["connected": true, "user": user] }
+            // Code 803 already supplied the authorized session cookies. If the
+            // subsequent profile request was interrupted, retry that request,
+            // not the one-time QR authorization exchange.
+            if qrAuthorized {
+                let profile = try await profile(version); qrKey = nil; qrAuthorized = false
+                return ["connected": true, "user": profile]
+            }
             guard let key = qrKey, qrExpiry > Date() else { return ["status": "expired"] }
             let response = try await call("/api/login/qrcode/client/login", data: ["key": key, "type": 3], eapi: true, version: version)
             let code = response["code"] as? Int ?? 0
-            if code == 803 { let profile = try await profile(version); qrKey = nil; return ["connected": true, "user": profile] }
+            if code == 803 {
+                qrAuthorized = true
+                let profile = try await profile(version); qrKey = nil; qrAuthorized = false
+                return ["connected": true, "user": profile]
+            }
             if code == 800 { qrKey = nil; return ["status": "expired"] }
             return ["status": code == 802 ? "confirm" : "waiting"]
         }

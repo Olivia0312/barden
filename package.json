@@ -1,6 +1,6 @@
 {
   "name": "barden",
-  "version": "0.34.1",
+  "version": "0.34.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
     "version:assets": "node scripts/version-assets.mjs",
     "music:start": "node server/music/service.mjs",
     "test:music": "node --test tests/music-service.test.mjs && node tests/music-browser.mjs && node tests/music-volume-browser.mjs && node tests/music-modes-browser.mjs",
+    "test:music-login": "node tests/music-login-browser.mjs",
     "test:reading-stats": "node --test tests/reading-stats.test.mjs && node tests/reading-stats-browser.mjs",
     "build:native": "node scripts/build-native.mjs",
     "ios:sync": "npm run build:native && cap sync ios",
