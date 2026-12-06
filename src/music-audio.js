@@ -3,6 +3,7 @@ import {musicRequest} from './music-client.js';
 import {MusicOrder} from './music-order.js';
 
 export function createMusicAudio(preference={},onChange=()=>{},onNotice=()=>{},options={}){
+  const request=options.request||musicRequest;
   const order=new MusicOrder(options.mode);let playlistKey='';
   let source='ambient',item=null,queue=[],index=-1,loading=false,error='',generation=0,pending=null,urlAt=0,destroyed=false;
   const remembered=options.resume;
@@ -25,7 +26,7 @@ export function createMusicAudio(preference={},onChange=()=>{},onNotice=()=>{},o
     item=next;queue=order.items;index=order.index;error='';loading=true;urlAt=0;emit();publish();
     pending=new AbortController();
     try{
-      const result=await musicRequest('play',{id:item.id},pending.signal);if(ticket!==generation)return;
+      const result=await request('play',{id:item.id},pending.signal);if(ticket!==generation)return;
       media.src=result.url;urlAt=Date.now();await media.play();if(ticket!==generation)return;loading=false;emit();
     }catch(e){if(ticket!==generation)return;loading=false;error=e.name==='NotAllowedError'?'点播放继续听':e.message||'这首歌播放失败，请重试。';emit();onNotice(error);}
     finally{if(ticket===generation)pending=null;}

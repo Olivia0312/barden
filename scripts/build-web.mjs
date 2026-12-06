@@ -20,7 +20,7 @@ export function webRoutes(backend=''){
     {src:'/(.*)',headers:{'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'},continue:true},
     {src:'/api(?:/.*)?',headers:{'Cache-Control':'private, no-store','CDN-Cache-Control':'no-store','Vercel-CDN-Cache-Control':'no-store'},continue:true},
     backend?{src:'/api/(.*)',dest:backend+'/api/$1'}:{src:'/api(?:/.*)?',dest:'/service-unavailable.json',status:503},
-    {src:'/(?:sw.js|web-config.js|manifest.webmanifest|index.html)?',headers:{'Cache-Control':'no-cache'},continue:true},
+    {src:'/(?:sw.js|web-config.js|manifest.webmanifest|index.html|music-test.html)?',headers:{'Cache-Control':'no-cache'},continue:true},
     {src:'/(?:src|vendor|assets)/.*|/[^/]+\.css',headers:{'Cache-Control':'public, max-age=0, must-revalidate'},continue:true},
     {handle:'filesystem'},
     {src:'/(.*)',status:404,dest:'/404.html'}
@@ -56,6 +56,11 @@ export async function buildWeb({destination=path.join(root,'.vercel/output'),bac
     .replace(/(src="\.\/src\/boot\.js)(?:\?[^\"]*)?"/,'$1?v='+version+'"')
     .replace('</head>',`<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/app-icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Barden"><script src="/web-config.js"></script></head>`);
   await writeFile(path.join(staticDir,'index.html'),html);
+  const musicTest=(await readFile(path.join(root,'web/music-test.html'),'utf8'))
+    .replace(/(href="\.\/[^"?]+\.css)"/g,'$1?v='+version+'"')
+    .replace('src="./src/music-test.js"','src="./src/music-test.js?v='+version+'"')
+    .replace('</head>','<script type="importmap">'+JSON.stringify({imports})+'</script></head>');
+  await writeFile(path.join(staticDir,'music-test.html'),musicTest);
   await writeFile(path.join(staticDir,'web-config.js'),'globalThis.__BARDEN_WEB__='+JSON.stringify({mode:backend?'connected':'local',version})+';\n');
   await writeFile(path.join(staticDir,'manifest.webmanifest'),JSON.stringify({id:'/',name:'Barden',short_name:'Barden',lang:'zh-CN',start_url:'/',scope:'/',display:'standalone',background_color:'#faf6eb',theme_color:'#faf6eb',description:'一间属于你的阅读书房',icons:[{src:'/assets/app-icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'/assets/app-icons/icon-512.png',sizes:'512x512',type:'image/png'}]},null,2));
   await writeFile(path.join(staticDir,'service-unavailable.json'),JSON.stringify({error:'此站点暂未连接在线服务，可以继续使用本机书房。',code:'service-unavailable'}));

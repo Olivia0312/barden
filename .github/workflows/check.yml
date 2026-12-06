@@ -38,6 +38,7 @@ jobs:
       - run: npm run build:native
       - run: npx playwright install --with-deps chromium
       - run: node tests/music-login-browser.mjs
+      - run: node tests/music-test-browser.mjs
       - run: npm run test:smoke
       - run: npm run build:web
       - run: npm run test:web
