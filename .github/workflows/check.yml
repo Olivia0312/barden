@@ -24,3 +24,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
       - run: npm run test:music-login
+      - run: npm run test:reader-layout

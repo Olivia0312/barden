@@ -95,6 +95,7 @@ export function mountReader(root,{book,state,onSave,onCommit,onExit,onAnnotate,o
   }
   async function layout(){
     const ticket=++layoutTicket;restoring=true;root.dataset.ready='false';syncReading();
+    clearTimeout(resizeTimer);previousSize=Math.round(viewport.clientWidth)+':'+Math.round(viewport.clientHeight);
     text.style.transform='';text.style.columnWidth='';text.style.height='';viewport.scrollTop=0;viewport.scrollLeft=0;
     root.style.setProperty('--reading-page-height',viewport.clientHeight+'px');
     await Promise.all([...text.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));
@@ -147,7 +148,7 @@ export function mountReader(root,{book,state,onSave,onCommit,onExit,onAnnotate,o
     else if(direction<0&&location.chapter>0)navigate({chapter:location.chapter-1,offset:chapters[location.chapter-1].text.length});
     else say(direction>0?'已到全书末尾':'已到全书开头');
   }
-  function toggleChrome(){captureScroll();chrome=!chrome;applySettings();updateChrome();}
+  function toggleChrome(){captureScroll();chrome=!chrome;applySettings();layout();}
   function toggleBookmark(){
     captureScroll();const index=state.bookmarks.findIndex(b=>b.bookId===book.id&&sameLocation(b.location,location));
     if(index>=0){state.bookmarks.splice(index,1);say('已移除书签');}

@@ -1,6 +1,6 @@
 {
   "name": "barden",
-  "version": "0.34.2",
+  "version": "0.34.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -31,7 +31,8 @@
     "setup": "node scripts/setup.mjs",
     "setup:music": "npm --prefix server/music ci --ignore-scripts",
     "test:python": "node scripts/test-python.mjs",
-    "test:smoke": "node tests/book-opening-browser.mjs && node tests/shelf-cover-browser.mjs && node tests/shelf-decor-browser.mjs"
+    "test:smoke": "node tests/book-opening-browser.mjs && node tests/shelf-cover-browser.mjs && node tests/shelf-decor-browser.mjs",
+    "test:reader-layout": "node tests/reader-layout-browser.mjs"
   },
   "dependencies": {
     "@capacitor/core": "7.6.11",
